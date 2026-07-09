@@ -1,0 +1,4 @@
+{
+  "library": { "name": "baas-configurator" },
+  "components": ["./Configurator.webflow.tsx"]
+}
