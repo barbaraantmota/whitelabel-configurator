@@ -1,0 +1,127 @@
+import React, { useEffect, useRef, useState } from 'react';
+
+/**
+ * Preview — product preview with direction-aware sticky-stack transitions.
+ *
+ *  - Same transitionKey, new image → instant swap (no animation).
+ *  - Key change, FORWARD (index increased — scrolling down): new image
+ *    slides up from below and stacks over the old one.
+ *  - Key change, BACKWARD (index decreased — scrolling up): the old image
+ *    slides down and away, un-stacking to reveal the new one beneath.
+ */
+
+export interface PreviewProps {
+	images: string[];
+	/** Identity of the preview source (e.g. active group id). */
+	transitionKey?: string;
+	/** Position of the source in scroll/document order — drives direction. */
+	transitionIndex?: number;
+	/** Full-size image (bike shots). false → contained to 70% width. */
+	fullWidth?: boolean;
+	alt?: string;
+	onPrev?: () => void;
+	onNext?: () => void;
+	duration?: number;
+	className?: string;
+}
+
+interface Slide {
+	key: string;
+	index: number;
+	images: string[];
+	full: boolean;
+}
+
+export default function Preview({
+	images,
+	transitionKey = 'default',
+	transitionIndex = -1,
+	fullWidth = true,
+	alt = 'Product preview',
+	onPrev,
+	onNext,
+	duration = 450,
+	className = '',
+}: PreviewProps) {
+	const [current, setCurrent] = useState<Slide>({
+		key: transitionKey,
+		index: transitionIndex,
+		images,
+		full: fullWidth,
+	});
+	const [leaving, setLeaving] = useState<Slide | null>(null);
+	const [direction, setDirection] = useState<'forward' | 'backward'>('forward');
+	const timer = useRef<number | undefined>(undefined);
+
+	useEffect(() => {
+		setCurrent((cur) => {
+			if (transitionKey === cur.key) {
+				if (images.join('|') === cur.images.join('|')) return cur;
+				return { ...cur, images, full: fullWidth }; // instant swap within the same source
+			}
+			if (images.join('|') !== cur.images.join('|')) {
+				setDirection(transitionIndex >= cur.index ? 'forward' : 'backward');
+				setLeaving(cur);
+				window.clearTimeout(timer.current);
+				timer.current = window.setTimeout(() => setLeaving(null), duration);
+			}
+			return { key: transitionKey, index: transitionIndex, images, full: fullWidth };
+		});
+		return () => window.clearTimeout(timer.current);
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, [transitionKey, transitionIndex, fullWidth, images.join('|')]);
+
+	const slideClass = (state: 'in' | 'out'): string => {
+		if (direction === 'forward') {
+			// new card stacks over the pinned old one
+			return state === 'in' ? 'cfg-preview__slide cfg-preview__slide--enter-up' : 'cfg-preview__slide cfg-preview__slide--under';
+		}
+		// backward: old card slides away, new one is already beneath
+		return state === 'in' ? 'cfg-preview__slide cfg-preview__slide--under' : 'cfg-preview__slide cfg-preview__slide--exit-down';
+	};
+
+	const renderSlide = (slide: Slide, state: 'in' | 'out') => (
+		<div
+			key={slide.key || 'empty'}
+			className={[
+				leaving ? slideClass(state) : 'cfg-preview__slide cfg-preview__slide--under',
+				!slide.full && 'cfg-preview__slide--contained',
+			]
+				.filter(Boolean)
+				.join(' ')}
+			style={{ animationDuration: `${duration}ms` }}
+		>
+			{slide.images.map((src, i) => (
+				<img
+					key={src}
+					className="cfg-preview__image"
+					style={i > 0 ? { position: 'absolute', inset: 0 } : undefined}
+					src={src}
+					alt={state === 'in' && i === 0 ? alt : ''}
+				/>
+			))}
+		</div>
+	);
+
+	return (
+		<div className={`cfg-preview ${className}`.trim()}>
+			{leaving && renderSlide(leaving, 'out')}
+			{current.images.length > 0 && renderSlide(current, 'in')}
+
+			{(onPrev || onNext) && (
+				<div className="cfg-preview__arrows">
+					{onPrev && (
+						<button type="button" className="cfg-preview__arrow" aria-label="Previous view" onClick={onPrev}>
+							‹
+						</button>
+					)}
+					{onNext && (
+						<button type="button" className="cfg-preview__arrow" aria-label="Next view" onClick={onNext}>
+							›
+						</button>
+					)}
+				</div>
+			)}
+		</div>
+	);
+}
