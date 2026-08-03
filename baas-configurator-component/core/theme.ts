@@ -1,93 +1,99 @@
-/**
- * Theme layer — one typed place for brand variables.
- *
- * Every key maps 1:1 to a --cfg-* custom property consumed by
- * configurator.css. Applying a theme = setting those variables inline on
- * .cfg-root, which beats the stylesheet defaults. Only the keys a brand
- * defines are set — everything else falls back to the CSS defaults, so a
- * theme can be as small as { accent: "#e30613" }.
- */
+import type React from 'react';
 
-export interface Theme {
-	/* core identity */
-	accent?: string; // --cfg-accent      buttons, links, selected states
-	text?: string; // --cfg-text        primary text
-	muted?: string; // --cfg-muted       secondary text, chip borders
-	textSoft?: string; // --cfg-text-soft   hero intro, card text (60% text)
-	font?: string; // --cfg-font        font stack
+export const CSS_VARS = {
+	/* ---- core identity ---- */
+	accent: '--cfg-accent', // buttons, links, selected states
+	onAccent: '--cfg-on-accent', // text/icons on an accent fill — set this if accent is light
+	text: '--cfg-text', // primary text
+	textSoft: '--cfg-text-soft', // hero intro, card text — NOT derived from `text`; a brand overriding `text` should set this too
+	muted: '--cfg-muted', // secondary text, chip borders
+	textQuiet: '--cfg-text-quiet', // "Previous" link, placeholders, secondary buttons
+	textAction: '--cfg-text-action', // secnav Share / Save colour
+	danger: '--cfg-danger', // required markers, form errors
+	font: '--cfg-font', // font stack
 
-	/* surfaces */
-	surface?: string; // --cfg-surface           page, navs, panels, inputs
-	surfaceMuted?: string; // --cfg-surface-muted     info cards
-	cardBg?: string; // --cfg-card-bg           option card resting
-	cardBgSelected?: string; // --cfg-card-bg-selected  option card selected
-	previewBg?: string; // --cfg-preview-bg        preview panel
-	rowHover?: string; // --cfg-row-hover         table row hover / bg cells
+	/* ---- surfaces ---- */
+	surface: '--cfg-surface', // page, navs, panels, inputs
+	surfaceMuted: '--cfg-surface-muted', // info cards, tooltips
+	cardBg: '--cfg-card-bg', // option card resting
+	cardBgSelected: '--cfg-card-bg-selected', // option card selected
+	previewBg: '--cfg-preview-bg', // preview panel
+	rowHover: '--cfg-row-hover', // table row hover / bg cells
+	scrim: '--cfg-scrim', // modal backdrop
 
-	/* lines & borders */
-	border?: string; // --cfg-border        dividers
-	navBorder?: string; // --cfg-nav-border    checkout nav top border
-	secnavBorder?: string; // --cfg-secnav-border secondary nav top border
-	tabBorder?: string; // --cfg-tab-border    tab underline (unselected)
-	cellBorder?: string; // --cfg-cell-border   table row dividers
+	/* ---- lines & borders ---- */
+	border: '--cfg-border', // dividers, card outlines
+	navBorder: '--cfg-nav-border', // checkout nav top border
+	secnavBorder: '--cfg-secnav-border', // secondary nav top border
+	tabBorder: '--cfg-tab-border', // tab underline (unselected)
+	cellBorder: '--cfg-cell-border', // table row dividers
+	modalBorder: '--cfg-modal-border', // modal card outline
+	inputBorder: '--cfg-modal-input-border', // inputs, selects, copy field
 
-	/* shape & depth */
-	radius?: string; // --cfg-radius        cards, buttons, inputs
-	radiusSm?: string; // --cfg-radius-sm     chips, badges
-	radiusLg?: string; // --cfg-radius-lg     review popover
-	shadow?: string; // --cfg-shadow        option card shadow
-	arrowBg?: string; // --cfg-arrow-bg      preview carousel arrows
+	/* ---- shape ---- */
+	radius: '--cfg-radius', // cards, buttons, thumbs
+	radiusSm: '--cfg-radius-sm', // chips, badges, inputs
+	radiusLg: '--cfg-radius-lg', // review popover
+	radiusXl: '--cfg-radius-xl', // badge pill
+	radiusModal: '--cfg-radius-modal', // modal card
 
-	/* component accents */
-	navPrevious?: string; // --cfg-nav-previous  "Previous" link colour
-	secnavAction?: string; // --cfg-secnav-action Share/Save colour
-	cellText?: string; // --cfg-cell-text     table primary text
+	/* ---- depth ---- */
+	shadow: '--cfg-shadow', // generic card shadow
+	shadowCard: '--cfg-shadow-card', // summary table
+	shadowPopover: '--cfg-shadow-popover', // review panel
+	shadowNav: '--cfg-shadow-nav', // checkout nav
 
-	/* layout knobs */
-	swatchCols?: string; // --cfg-swatch-cols       swatches per row
-	reviewMaxH?: string; // --cfg-review-max-h      review popover height
-	summaryLabelW?: string; // --cfg-summary-label-w   summary label column
-}
+	/* ---- component accents ---- */
+	arrowBg: '--cfg-arrow-bg', // preview carousel arrows
+	arrowBgHover: '--cfg-arrow-bg-hover', // set alongside arrowBg — it is not derived
+	cellText: '--cfg-cell-text', // table primary text
 
-const VAR_MAP: Record<keyof Theme, string> = {
-	accent: '--cfg-accent',
-	text: '--cfg-text',
-	muted: '--cfg-muted',
-	textSoft: '--cfg-text-soft',
-	font: '--cfg-font',
-	surface: '--cfg-surface',
-	surfaceMuted: '--cfg-surface-muted',
-	cardBg: '--cfg-card-bg',
-	cardBgSelected: '--cfg-card-bg-selected',
-	previewBg: '--cfg-preview-bg',
-	rowHover: '--cfg-row-hover',
-	border: '--cfg-border',
-	navBorder: '--cfg-nav-border',
-	secnavBorder: '--cfg-secnav-border',
-	tabBorder: '--cfg-tab-border',
-	cellBorder: '--cfg-cell-border',
-	radius: '--cfg-radius',
-	radiusSm: '--cfg-radius-sm',
-	radiusLg: '--cfg-radius-lg',
-	shadow: '--cfg-shadow',
-	arrowBg: '--cfg-arrow-bg',
-	navPrevious: '--cfg-nav-previous',
-	secnavAction: '--cfg-secnav-action',
-	cellText: '--cfg-cell-text',
-	swatchCols: '--cfg-swatch-cols',
-	reviewMaxH: '--cfg-review-max-h',
-	summaryLabelW: '--cfg-summary-label-w',
+	/* ---- motion ---- */
+	duration: '--cfg-duration-fast', // hover/selection transitions
+	durationPulse: '--cfg-duration-pulse', // loading-screen pulse
+
+	/* ---- layout knobs ---- */
+	formPaddingX: '--cfg-form-padding-x', // form column gutter (nav bleed follows it)
+	previewHMobile: '--cfg-preview-h-mobile', // sticky preview height on mobile (tabs pin below it)
+	swatchCols: '--cfg-swatch-cols', // swatches per row
+	swatchSize: '--cfg-swatch-size', // swatch diameter
+	thumbSize: '--cfg-thumb-size', // option card thumbnail
+	reviewMaxH: '--cfg-review-max-h', // review popover height
+	summaryLabelW: '--cfg-summary-label-w', // summary label column
+} as const;
+
+export type ThemeVar = keyof typeof CSS_VARS;
+
+/** All CSS-backed keys are optional strings; `logo` is the one non-CSS field. */
+export type Theme = Partial<Record<ThemeVar, string>> & {
+	/** Brand logo URL, rendered on the loading screen — not a CSS variable. */
+	logo?: string;
 };
+
+const VAR_KEYS = Object.keys(CSS_VARS) as ThemeVar[];
 
 /** Theme → inline style object of CSS variables (only the defined keys). */
 export function themeToCssVars(theme: Theme = {}): React.CSSProperties {
 	const vars: Record<string, string> = {};
-	(Object.keys(theme) as (keyof Theme)[]).forEach((key) => {
+
+	for (const key of VAR_KEYS) {
 		const value = theme[key];
-		if (value !== undefined && VAR_MAP[key]) vars[VAR_MAP[key]] = value;
-	});
+		if (typeof value === 'string' && value !== '') {
+			vars[CSS_VARS[key]] = value;
+		}
+	}
+
 	return vars as React.CSSProperties;
 }
 
-// Type-only React import for CSSProperties without a runtime dependency.
-import type React from 'react';
+export function themeToCssText(theme: Theme = {}, selector = '.cfg-root'): string {
+	const body = VAR_KEYS.filter((key) => typeof theme[key] === 'string' && theme[key] !== '')
+		.map((key) => `${CSS_VARS[key]}: ${theme[key]};`)
+		.join('\n\t');
+
+	return body ? `${selector} {\n\t${body}\n}` : '';
+}
+
+export function mergeThemes(...themes: (Theme | undefined)[]): Theme {
+	return Object.assign({}, ...themes.filter(Boolean)) as Theme;
+}

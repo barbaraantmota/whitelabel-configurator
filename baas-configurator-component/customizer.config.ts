@@ -26,24 +26,31 @@ const GROUP_SECTIONS: Record<string, string> = {
 	bartape: 'accessories',
 	'gps-mount': 'accessories',
 	'bottle-holder': 'accessories',
-	bikefit: 'accessories',
+	'add-ons': 'accessories',
 };
 
-const MULTI_GROUPS = new Set(['bartape', 'gps-mount', 'bottle-holder', 'bikefit']);
+const MULTI_GROUPS = new Set(['add-ons']);
+
+const OPTIONAL_GROUPS = new Set(['pedals', 'saddles', 'oversized-pulley-wheel']);
+export const isOptional = (g: WorkerGroup): boolean => OPTIONAL_GROUPS.has(g.id);
 
 const CHILD_GROUPS: Record<string, string> = {
-	'hub-choice': 'tyres',
-	'bottle-holder-model': 'bottle-holder',
+	'hub-choice': 'tyres', // "Naafkeuze (optioneel)" under Banden
+	'bottle-holder-model': 'bottle-holder', // which cage, shown when checked
 };
+
+export const REQUIRED_GROUPS = ['frame-sizes', 'carbon-sizes'];
 
 export const PREVIEW_FULLBLEED = ['frame'];
 
-export const PREVIEW_GROUPS = ['frame', 'wheels', 'tyres', 'saddles', 'oversized-pulley-wheel', 'pedals'];
+/** Groups whose in-view state drives the preview image (dynamic preview). */
+export const PREVIEW_GROUPS = ['frame', 'groupsets', 'wheels', 'tyres', 'saddles', 'oversized-pulley-wheel', 'pedals'];
 
 export interface GroupGuide {
 	helpText: string;
 	linkLabel: string;
 	title: string;
+	body: string[];
 	table?: [string, string, string];
 }
 export const GROUP_GUIDES: Record<string, GroupGuide> = {
@@ -51,13 +58,15 @@ export const GROUP_GUIDES: Record<string, GroupGuide> = {
 		helpText: 'Don\u2019t know what\u2019s the option for you?',
 		linkLabel: 'Check our guide.',
 		title: 'Frame size guide',
+		body: [],
 		table: ['Frame Size', 'Height', 'Inseam Length'],
 	},
 	'carbon-sizes': {
 		helpText: 'Don\u2019t know what\u2019s the option for you?',
 		linkLabel: 'Check our guide.',
-		title: 'Carbon cockpit size chart',
-		table: ['Carbon Size', 'Bar width (tops)', 'Reach'],
+		title: 'Frame size guide',
+		body: [],
+		table: ['Cockpit', 'Bar width (tops)', 'Reach'],
 	},
 };
 

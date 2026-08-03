@@ -1,6 +1,5 @@
 import React from 'react';
 import Badge from './Badge';
-import Tooltip from './Tooltip';
 
 /**
  * Option — configurator option card.
@@ -84,7 +83,7 @@ function CheckIndicator({ checked }: { checked: boolean }) {
 	return checked ? (
 		<svg className="cfg-option__check" width="20" height="20" viewBox="0 0 20 20" aria-hidden="true">
 			<rect width="20" height="20" rx="5" fill="var(--cfg-accent)" />
-			<path d="M5.5 10.2l3 3 6-6.4" stroke="#fff" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" fill="none" />
+			<path d="M5.5 10.2l3 3 6-6.4" stroke="#14181a" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" fill="none" />
 		</svg>
 	) : (
 		<svg className="cfg-option__check" width="20" height="20" viewBox="0 0 20 20" aria-hidden="true">
@@ -93,18 +92,11 @@ function CheckIndicator({ checked }: { checked: boolean }) {
 	);
 }
 
-function Thumb({ src, alt, tooltip }: { src?: string; alt?: string; tooltip?: { title: string; text: string } }) {
+function Thumb({ src, alt }: { src?: string; alt?: string }) {
 	if (!src) return null;
-	const thumb = (
+	return (
 		<span className="cfg-option__thumb">
 			<img src={src} alt={alt || ''} loading="lazy" />
-		</span>
-	);
-	if (!tooltip) return thumb;
-	return (
-		<span className="cfg-option__thumb-wrap">
-			{thumb}
-			<Tooltip title={tooltip.title} text={tooltip.text} className="cfg-option__tooltip" />
 		</span>
 	);
 }
@@ -150,10 +142,7 @@ export default function Option({
 
 	const labelBlock = (
 		<span className="cfg-option__label">
-			<span className="cfg-option__name">
-				{label}
-				{helpText && !isImage && <Tooltip title={label} text={helpText} className="cfg-option__tooltip--inline" />}
-			</span>
+			<span className="cfg-option__name">{label}</span>
 			{sublabel && <span className="cfg-option__sub">{sublabel}</span>}
 		</span>
 	);
@@ -175,12 +164,6 @@ export default function Option({
 			</span>
 		) : null;
 
-	/* Layout per Figma variant:
-     - default/vertical:            label stack, price chip below
-     - default/horizontal:          label left, price right
-     - image/horizontal:            [check] thumb label price — one row
-     - image/vertical (radio):      thumb …spread… price / label below
-     - image/vertical (checkbox):   [check thumb] / label below, price top-right */
 	let body: React.ReactNode;
 	if (!isImage) {
 		body =
@@ -203,7 +186,7 @@ export default function Option({
 		body = (
 			<>
 				{isCheckbox && <CheckIndicator checked={isSelected} />}
-				<Thumb src={image} alt={imageAlt} tooltip={helpText ? { title: label, text: helpText } : undefined} />
+				<Thumb src={image} alt={imageAlt} />
 				{labelBlock}
 				{priceChip}
 			</>
@@ -214,7 +197,7 @@ export default function Option({
 				<span className="cfg-option__media-row">
 					<span className="cfg-option__media">
 						{isCheckbox && <CheckIndicator checked={isSelected} />}
-						<Thumb src={image} alt={imageAlt} tooltip={helpText ? { title: label, text: helpText } : undefined} />
+						<Thumb src={image} alt={imageAlt} />
 					</span>
 					{priceChip}
 				</span>

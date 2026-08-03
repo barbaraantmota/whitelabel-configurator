@@ -43,47 +43,55 @@ export default function SummaryStep({
 		<div className="cfg-summary">
 			<h2 className="cfg-summary__title">{title}</h2>
 
-			<div className="cfg-summary__table">
-				<SummaryTable lines={visibleLines} total={total} formatPrice={money.euro} />
-			</div>
+			<div className="cfg-summary-resume">
+				<div className="cfg-summary__table">
+					<SummaryTable lines={visibleLines} total={total} showTotal={showResume} formatPrice={money.euro} />
+				</div>
 
-			{collapsible && (
-				<Button
-					kind="link"
-					className="cfg-summary__toggle"
-					ariaExpanded={showResume}
-					onClick={() => setShowResume((v) => !v)}
-					iconLeft={
-						<svg
-							width="16"
-							height="16"
-							viewBox="0 0 16 16"
-							fill="none"
-							aria-hidden="true"
-							style={{ transform: showResume ? 'none' : 'rotate(180deg)' }}
-						>
-							<path d="M3.333 10 8 5.333 12.667 10" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
-						</svg>
-					}
-				>
-					{showResume ? 'Hide full resume' : 'Show full resume'}
-				</Button>
-			)}
+				{collapsible && (
+					<Button
+						kind="link"
+						className="cfg-summary__toggle"
+						ariaExpanded={showResume}
+						onClick={() => setShowResume((v) => !v)}
+						iconLeft={
+							<svg
+								width="16"
+								height="16"
+								viewBox="0 0 16 16"
+								fill="none"
+								aria-hidden="true"
+								style={{ transform: showResume ? 'none' : 'rotate(180deg)' }}
+							>
+								<path
+									d="M3.333 10 8 5.333 12.667 10"
+									stroke="currentColor"
+									strokeWidth="1.6"
+									strokeLinecap="round"
+									strokeLinejoin="round"
+								/>
+							</svg>
+						}
+					>
+						{showResume ? 'Hide full resume' : 'Show full resume'}
+					</Button>
+				)}
 
-			<div className="cfg-summary__order">
-				<label className="cfg-summary__qty">
-					<span className="cfg-visually-hidden">Quantity</span>
-					<select value={qty} onChange={(e) => onQtyChange(Number(e.target.value))}>
-						{Array.from({ length: maxQty }, (_, i) => i + 1).map((n) => (
-							<option key={n} value={n}>
-								{String(n).padStart(2, '0')}
-							</option>
-						))}
-					</select>
-				</label>
-				<div className="cfg-summary__product-total">
-					<span>{productTotalLabel}</span>
-					<strong>{money.euro(total * qty)}</strong>
+				<div className="cfg-summary__order">
+					<label className="cfg-summary__qty">
+						<span className="cfg-visually-hidden">Quantity</span>
+						<select value={qty} onChange={(e) => onQtyChange(Number(e.target.value))}>
+							{Array.from({ length: maxQty }, (_, i) => i + 1).map((n) => (
+								<option key={n} value={n}>
+									{String(n).padStart(2, '0')}
+								</option>
+							))}
+						</select>
+					</label>
+					<div className="cfg-summary__product-total">
+						<span>{productTotalLabel}</span>
+						<strong>{money.euro(total * qty)}</strong>
+					</div>
 				</div>
 			</div>
 

@@ -120,7 +120,21 @@ async function buildConfig(PROJECT, env) {
 	const groups = [];
 	for (const g of PROJECT.groups) {
 		const items = await listAll(g.collectionId, token);
-		items.sort((a, b) => new Date(b.lastPublished || b.createdOn || 0).getTime() - new Date(a.lastPublished || a.createdOn || 0).getTime());
+		const orderSlug = g.fields.order ?? 'order';
+		const orderOf = (it) => {
+			const v = it.fieldData?.[orderSlug];
+			return v === null || v === undefined || v === '' ? NaN : Number(v);
+		};
+		items.sort((a, b) => {
+			const ao = orderOf(a);
+			const bo = orderOf(b);
+			const aHas = Number.isFinite(ao);
+			const bHas = Number.isFinite(bo);
+			if (aHas && bHas && ao !== bo) return ao - bo; // lowest Order first
+			if (aHas !== bHas) return aHas ? -1 : 1; // numbered items before unnumbered
+			// fallback (both unnumbered): previous behavior — newest published first
+			return new Date(b.lastPublished || b.createdOn || 0).getTime() - new Date(a.lastPublished || a.createdOn || 0).getTime();
+		});
 		const options = Object.fromEntries(variantIds.map((id) => [id, []]));
 		for (const it of items) {
 			const f = it.fieldData || {};
@@ -137,6 +151,7 @@ async function buildConfig(PROJECT, env) {
 				...(g.fields.value1 && f[g.fields.value1] != null ? { value1: f[g.fields.value1] } : {}),
 				...(g.fields.value2 && f[g.fields.value2] != null ? { value2: f[g.fields.value2] } : {}),
 				...((f[g.fields.helpText ?? 'help-text'] ?? '') !== '' ? { helpText: f[g.fields.helpText ?? 'help-text'] } : {}),
+				...(g.fields.radio && f[g.fields.radio] ? { radio: true } : {}),
 			};
 			for (const vid of forVariants) {
 				const render = renderPayload(g, f, vid);

@@ -191,12 +191,12 @@ export default function OptionGroup(props: OptionGroupProps) {
 				<p className="cfg-optgroup__help">
 					{helpText}{' '}
 					{helpLinkLabel && onHelpLinkClick ? (
-						<button type="button" className="cfg-optgroup__help-link" onClick={onHelpLinkClick}>
+						<button type="button" className="cfg-btn--primary cfg-btn--link" onClick={onHelpLinkClick}>
 							{helpLinkLabel}
 						</button>
 					) : (
 						helpLinkLabel && (
-							<a className="cfg-optgroup__help-link" href={helpLinkHref || '#'}>
+							<a className="cfg-btn--primary cfg-btn--link" href={helpLinkHref || '#'}>
 								{helpLinkLabel}
 							</a>
 						)

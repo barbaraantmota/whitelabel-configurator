@@ -1,16 +1,9 @@
 import React from 'react';
 import { TableCell, TableRow } from './TableCell';
-
-/**
- * SummaryTable — full configuration overview with per-line prices and total.
- * Composed exclusively from TableRow / TableCell instances.
- * Styles live in configurator.css (.cfg-table--summary).
- */
-
 export interface SummaryLine {
 	id: string;
-	label: string; // e.g. "Groupset"
-	value: string; // e.g. "SRAM Rival AXS 2x12"
+	label: string;
+	value: string;
 	price: number;
 }
 
@@ -19,6 +12,8 @@ export interface SummaryTableProps {
 	total: number;
 	totalLabel?: string;
 	formatPrice?: (price: number) => string;
+	showTotal?: boolean;
+	onLineClick?: (line: SummaryLine) => void;
 	className?: string;
 }
 
@@ -28,7 +23,9 @@ export default function SummaryTable({
 	lines,
 	total,
 	totalLabel = 'Total amount',
+	showTotal = true,
 	formatPrice = defaultFormatPrice,
+	onLineClick,
 	className = '',
 }: SummaryTableProps) {
 	const lastIndex = lines.length - 1;
@@ -36,9 +33,9 @@ export default function SummaryTable({
 	return (
 		<div className={`cfg-root cfg-table cfg-table--summary ${className}`.trim()}>
 			{lines.map((line, i) => {
-				const divider = i === lastIndex; // divider only before the total
+				const divider = i === lastIndex;
 				return (
-					<TableRow key={line.id}>
+					<TableRow key={line.id} interactive={!!onLineClick} onClick={onLineClick ? () => onLineClick(line) : undefined}>
 						<TableCell variant="secondary" size="small" divider={divider}>
 							{line.label}
 						</TableCell>
@@ -52,13 +49,15 @@ export default function SummaryTable({
 				);
 			})}
 
-			<TableRow>
-				<TableCell divider={false}>{totalLabel}</TableCell>
-				<TableCell divider={false}>{''}</TableCell>
-				<TableCell size="large" align="right" divider={false}>
-					{formatPrice(total)}
-				</TableCell>
-			</TableRow>
+			{showTotal && (
+				<TableRow>
+					<TableCell divider={false}>{totalLabel}</TableCell>
+					<TableCell divider={false}>{''}</TableCell>
+					<TableCell size="large" align="right" divider={false}>
+						{formatPrice(total)}
+					</TableCell>
+				</TableRow>
+			)}
 		</div>
 	);
 }

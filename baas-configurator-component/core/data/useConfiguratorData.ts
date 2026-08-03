@@ -44,6 +44,9 @@ export interface WorkerOption {
 	value2?: string;
 	/** Per-option help text (CMS field help-text) — drives the info-dot tooltip. */
 	helpText?: string;
+	/** CMS "Radio Option" switch: item renders in the exclusive radio-style
+	 *  subset of its (multi) group instead of as a checkbox. */
+	radio?: boolean;
 	/** Resolved tag names from the CMS Tags collection. */
 	tags?: string[];
 	[extra: string]: unknown;

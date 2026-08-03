@@ -12,11 +12,15 @@ export const BAAS = {
 		map: {
 			'novel-aero': 'aero',
 			'novel-gravel': 'gravel',
+			'novel-aero-frameset': 'aero-frameset',
+			'novel-gravel-frameset': 'gravel-frameset',
 		},
-		order: ['aero', 'gravel'],
+		order: ['aero', 'gravel', 'aero-frameset', 'gravel-frameset'],
 		labels: {
 			aero: 'Novel Aero',
 			gravel: 'Novel Gravel',
+			'aero-frameset': 'Novel Aero frameset',
+			'gravel-frameset': 'Novel Gravel frameset',
 		},
 		fields: {
 			tags: 'tags',
@@ -43,6 +47,8 @@ export const BAAS = {
 				imageByVariant: {
 					aero: 'frame---novel-aero',
 					gravel: 'frame---novel-gravel',
+					'aero-frameset': 'frame---novel-aero',
+					'gravel-frameset': 'frame---novel-gravel',
 				},
 			},
 		},
@@ -191,16 +197,19 @@ export const BAAS = {
 		},
 
 		{
-			id: 'bartape',
-			label: 'Handlebar tape',
+			id: 'add-ons',
+			label: 'Extra options',
 			layout: 'rows',
 			render: 'layer',
 			requireRender: false,
-			collectionId: '6a4ce1d824d5ad531fd17b43',
+			collectionId: '6a4ce260e67e0d5578a9e24a',
 			fields: {
 				label: 'name',
 				price: 'price',
 				availableOn: 'available-on',
+				image: 'image',
+				sublabel: 'spec-2',
+				radio: 'radio-option',
 			},
 		},
 	],

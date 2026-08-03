@@ -15,6 +15,8 @@ import type { SummaryLine } from './components/SummaryTable';
 export interface UseSelectionOptions {
 	/** Checkbox semantics per group (falls back to worker `multi`). */
 	isMulti?: (g: WorkerGroup) => boolean;
+	/** Groups that get NO automatic default — the user must actively choose. */
+	noDefault?: (g: WorkerGroup) => boolean;
 	/** Label for the synthesized model line in the summary. */
 	modelLineLabel?: string;
 }
@@ -25,6 +27,8 @@ export interface SelectionApi {
 	selection: Selection;
 	setRadio: (gid: string, id: string) => void;
 	setMulti: (gid: string, ids: string[]) => void;
+	/** Remove a radio group's selection entirely (optional groups). */
+	clearRadio: (gid: string) => void;
 	total: number;
 	summaryLines: SummaryLine[];
 	previewImages: string[];
@@ -48,6 +52,9 @@ export function useSelection(config: WorkerConfig | null, opts: UseSelectionOpti
 		if (!config || !variantId) return;
 		setSelection((prev) => {
 			const next = defaultSelection(config.groups, variantId, isMulti);
+			for (const g of config.groups) {
+				if (opts.noDefault?.(g) && !isMulti(g)) delete next[g.id];
+			}
 			for (const g of config.groups) {
 				const prevVal = prev[g.id];
 				if (prevVal === undefined) continue;
@@ -94,6 +101,12 @@ export function useSelection(config: WorkerConfig | null, opts: UseSelectionOpti
 		selection,
 		setRadio: (gid, id) => setSelection((s) => ({ ...s, [gid]: id })),
 		setMulti: (gid, ids) => setSelection((s) => ({ ...s, [gid]: ids })),
+		clearRadio: (gid) =>
+			setSelection((s) => {
+				const next = { ...s };
+				delete next[gid];
+				return next;
+			}),
 		total,
 		summaryLines,
 		previewImages,

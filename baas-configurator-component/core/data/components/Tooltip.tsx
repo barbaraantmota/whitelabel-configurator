@@ -1,17 +1,39 @@
 import React, { useEffect, useRef, useState } from 'react';
 
+/**
+ * Tooltip — info dot + popover card (Figma 2502-11500).
+ *
+ * Closed: 18px "i" dot. Click → card with title + text and a close X;
+ * Escape and outside-click also close.
+ *
+ * Renders with span[role=button] elements (not <button>) because it lives
+ * INSIDE the option card's <button> — nested buttons are invalid HTML.
+ * All pointer events stop propagation so opening the tooltip never toggles
+ * the option selection underneath.
+ */
+
 export interface TooltipProps {
 	title: string;
 	text: string;
+	/** Controlled open state. When provided, Escape/outside-click do NOT
+	 *  close — only the dot and the X (via onOpenChange). */
+	open?: boolean;
+	onOpenChange?: (open: boolean) => void;
 	className?: string;
 }
 
-export default function Tooltip({ title, text, className = '' }: TooltipProps) {
-	const [open, setOpen] = useState(false);
+export default function Tooltip({ title, text, open: openProp, onOpenChange, className = '' }: TooltipProps) {
+	const controlled = openProp !== undefined;
+	const [internalOpen, setInternalOpen] = useState(false);
+	const open = controlled ? openProp : internalOpen;
+	const setOpen = (v: boolean): void => {
+		if (!controlled) setInternalOpen(v);
+		onOpenChange?.(v);
+	};
 	const rootRef = useRef<HTMLSpanElement>(null);
 
 	useEffect(() => {
-		if (!open) return;
+		if (!open || controlled) return;
 		const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false);
 		const onPointerDown = (e: PointerEvent) => {
 			const root = rootRef.current;
@@ -23,7 +45,7 @@ export default function Tooltip({ title, text, className = '' }: TooltipProps) {
 			document.removeEventListener('keydown', onKey);
 			document.removeEventListener('pointerdown', onPointerDown);
 		};
-	}, [open]);
+	}, [open, controlled]);
 
 	const stop = (e: React.SyntheticEvent): void => {
 		e.stopPropagation();
@@ -32,7 +54,7 @@ export default function Tooltip({ title, text, className = '' }: TooltipProps) {
 
 	const toggle = (e: React.SyntheticEvent): void => {
 		stop(e);
-		setOpen((v) => !v);
+		setOpen(!open);
 	};
 
 	const onKeyToggle = (e: React.KeyboardEvent): void => {
@@ -55,7 +77,7 @@ export default function Tooltip({ title, text, className = '' }: TooltipProps) {
 				onClick={toggle}
 				onKeyDown={onKeyToggle}
 			>
-				i
+				<span className="cfg-tooltip__dot-core" aria-hidden="true" />
 			</span>
 
 			{open && (
