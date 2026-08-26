@@ -14,8 +14,10 @@ export interface InfoCardProps {
 export default function InfoCard({ title, text, linkLabel, href, onClick }: InfoCardProps) {
 	return (
 		<div className="cfg-card">
-			<p className="cfg-card__title">{title}</p>
-			<p className="cfg-card__text">{text}</p>
+			<div>
+				<p className="cfg-card__title">{title}</p>
+				<p className="cfg-card__text">{text}</p>
+			</div>
 			<Button kind="link" href={href} onClick={onClick} className="cfg-card__link">
 				{linkLabel} →
 			</Button>

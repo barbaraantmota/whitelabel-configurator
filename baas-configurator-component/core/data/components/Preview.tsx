@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { useT } from '../../i18n';
 
 /**
  * Preview — product preview with direction-aware sticky-stack transitions.
@@ -37,12 +38,14 @@ export default function Preview({
 	transitionKey = 'default',
 	transitionIndex = -1,
 	fullWidth = true,
-	alt = 'Product preview',
+	alt,
 	onPrev,
 	onNext,
 	duration = 450,
 	className = '',
 }: PreviewProps) {
+	const t = useT();
+	const previewAlt = alt ?? t('productPreview');
 	const [current, setCurrent] = useState<Slide>({
 		key: transitionKey,
 		index: transitionIndex,
@@ -93,11 +96,11 @@ export default function Preview({
 		>
 			{slide.images.map((src, i) => (
 				<img
-					key={src}
+					key={`${src}-${i}`}
 					className="cfg-preview__image"
-					style={i > 0 ? { position: 'absolute', inset: 0 } : undefined}
+					style={{ zIndex: i + 1 }}
 					src={src}
-					alt={state === 'in' && i === 0 ? alt : ''}
+					alt={state === 'in' && i === 0 ? previewAlt : ''}
 				/>
 			))}
 		</div>
@@ -111,12 +114,12 @@ export default function Preview({
 			{(onPrev || onNext) && (
 				<div className="cfg-preview__arrows">
 					{onPrev && (
-						<button type="button" className="cfg-preview__arrow" aria-label="Previous view" onClick={onPrev}>
+						<button type="button" className="cfg-preview__arrow" aria-label={t('previousView')} onClick={onPrev}>
 							‹
 						</button>
 					)}
 					{onNext && (
-						<button type="button" className="cfg-preview__arrow" aria-label="Next view" onClick={onNext}>
+						<button type="button" className="cfg-preview__arrow" aria-label={t('nextView')} onClick={onNext}>
 							›
 						</button>
 					)}

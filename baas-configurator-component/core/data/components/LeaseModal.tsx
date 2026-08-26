@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import Modal from './Modal';
 import Input from './Input';
 import Button from './Button';
+import { useT } from '../../i18n';
 
 export interface LeaseModalProps {
 	open: boolean;
@@ -38,8 +39,10 @@ export default function LeaseModal({
 	buildUrl,
 	model,
 	total,
-	countries = ['Netherlands', 'Belgium', 'Germany', 'Other'],
+	countries,
 }: LeaseModalProps) {
+	const t = useT();
+	const countryOptions = countries ?? [t('countryNL'), t('countryBE'), t('countryDE'), t('countryOther')];
 	const [form, setForm] = useState<FormState>(EMPTY);
 	const [status, setStatus] = useState<Status>('idle');
 
@@ -73,45 +76,45 @@ export default function LeaseModal({
 	};
 
 	return (
-		<Modal open={open} onClose={close} ariaLabel="Lease application">
+		<Modal open={open} onClose={close} ariaLabel={t('leaseAria')}>
 			<div className="cfg-modal__content">
 				<div className="cfg-modal__header">
-					<p className="cfg-modal__title">Lease application</p>
-					<p className="cfg-modal__subtitle">Your current custom-built bike is sent along with the lease application.</p>
+					<p className="cfg-modal__title">{t('leaseTitle')}</p>
+					<p className="cfg-modal__subtitle">{t('leaseSubtitle')}</p>
 				</div>
 			</div>
 
 			{status === 'sent' ? (
 				<div className="cfg-modal__content">
-					<p className="cfg-lease__success">Thank you — your lease application has been received. We&rsquo;ll be in touch shortly.</p>
+					<p className="cfg-lease__success">{t('leaseSuccess')}</p>
 				</div>
 			) : (
 				<>
 					<div className="cfg-lease__form">
 						<div className="cfg-lease__row">
-							<Input label="First Name" required value={form.firstName} onChange={set('firstName')} autoComplete="given-name" />
-							<Input label="Last Name" required value={form.lastName} onChange={set('lastName')} autoComplete="family-name" />
+							<Input label={t('firstName')} required value={form.firstName} onChange={set('firstName')} autoComplete="given-name" />
+							<Input label={t('lastName')} required value={form.lastName} onChange={set('lastName')} autoComplete="family-name" />
 						</div>
-						<Input label="Email" type="email" required value={form.email} onChange={set('email')} autoComplete="email" />
+						<Input label={t('emailLabel')} type="email" required value={form.email} onChange={set('email')} autoComplete="email" />
 						<div className="cfg-lease__row">
-							<Input label="Phone number" type="tel" required value={form.phone} onChange={set('phone')} autoComplete="tel" />
-							<Input label="Date of birth" type="date" required value={form.dateOfBirth} onChange={set('dateOfBirth')} />
-						</div>
-						<div className="cfg-lease__row">
-							<Input label="Street" required value={form.street} onChange={set('street')} autoComplete="address-line1" />
-							<Input label="House number" required value={form.houseNumber} onChange={set('houseNumber')} />
+							<Input label={t('phone')} type="tel" required value={form.phone} onChange={set('phone')} autoComplete="tel" />
+							<Input label={t('dateOfBirth')} type="date" required value={form.dateOfBirth} onChange={set('dateOfBirth')} />
 						</div>
 						<div className="cfg-lease__row">
-							<Input label="Postcode" required value={form.postcode} onChange={set('postcode')} autoComplete="postal-code" />
-							<Input label="Place" required value={form.place} onChange={set('place')} autoComplete="address-level2" />
+							<Input label={t('street')} required value={form.street} onChange={set('street')} autoComplete="address-line1" />
+							<Input label={t('houseNumber')} required value={form.houseNumber} onChange={set('houseNumber')} />
 						</div>
-						<Input label="Land" type="select" required value={form.land} onChange={set('land')} options={countries} />
+						<div className="cfg-lease__row">
+							<Input label={t('postcode')} required value={form.postcode} onChange={set('postcode')} autoComplete="postal-code" />
+							<Input label={t('place')} required value={form.place} onChange={set('place')} autoComplete="address-level2" />
+						</div>
+						<Input label={t('country')} type="select" required value={form.land} onChange={set('land')} options={countryOptions} />
 					</div>
 
-					{status === 'error' && <p className="cfg-lease__error">Something went wrong sending your application. Please try again.</p>}
+					{status === 'error' && <p className="cfg-lease__error">{t('leaseError')}</p>}
 					<div>
 						<Button iconRight onClick={submit} disabled={!complete || status === 'sending'}>
-							{status === 'sending' ? 'Sending…' : 'Send request'}
+							{status === 'sending' ? t('leaseSending') : t('leaseSubmit')}
 						</Button>
 					</div>
 				</>

@@ -1,7 +1,8 @@
 import React from 'react';
 import OptionGroup from './OptionGroup';
+import ColorCategoryGroup, { hasColorCategories } from './ColorCategoryGroup';
 import Badge from './Badge';
-import { WorkerGroup, Selection, groupOptionsFor, layoutFor, selectedOptions } from '../useConfiguratorData';
+import { WorkerGroup, WorkerOption, Selection, layoutFor, selectedOptions, optionsForModel, optionsToData } from '../useConfiguratorData';
 import type { makeFormatters } from '../useConfiguratorData';
 
 /**
@@ -23,10 +24,14 @@ export interface ConfiguratorGroupProps {
 	isMulti: (g: WorkerGroup) => boolean;
 	/** Optional single-select: clicking the selected option deselects it. */
 	isOptional?: (g: WorkerGroup) => boolean;
+	/** Required group: title gets an asterisk. */
+	isRequired?: (g: WorkerGroup) => boolean;
 	onClearRadio?: (gid: string) => void;
 	parentOf: (g: WorkerGroup) => string | undefined;
 	/** Optional help footer per group: returns props or undefined. */
-	helpFor?: (g: WorkerGroup) => { helpText: string; linkLabel: string; onClick: () => void } | undefined;
+	helpFor?: (g: WorkerGroup) => { helpText?: string; linkLabel?: string; onClick?: () => void } | undefined;
+	/** Optional live filter (essentials, family, parent available-on). Used for nested groups. */
+	filterOptions?: (g: WorkerGroup) => WorkerOption[];
 }
 
 export default function ConfiguratorGroup(props: ConfiguratorGroupProps) {
@@ -40,47 +45,70 @@ export default function ConfiguratorGroup(props: ConfiguratorGroupProps) {
 		money,
 		isMulti,
 		isOptional,
+		isRequired,
 		onClearRadio,
 		parentOf,
 		helpFor,
+		filterOptions,
 	} = props;
 	const help = helpFor?.(g);
 
 	const children = allGroups.filter((c) => parentOf(c) === g.id);
 	const multi = isMulti(g);
-	const sel = selectedOptions(g, variantId, selection)[0];
+	const workerOpts = filterOptions ? filterOptions(g) : optionsForModel(g, variantId);
+	const sel = selectedOptions({ ...g, options: { ...g.options, [variantId || '_']: workerOpts } }, variantId || '_', selection)[0];
 
-	// CMS "Radio Option" flag: flagged items of a multi group render as an
-	// exclusive, deselectable radio-style subset (grid-2, no check square)
-	// above the regular checkboxes — still ONE group in the selection.
-	const rawOpts = g.options[variantId] ?? [];
+	const rawOpts = workerOpts;
 	const radioIds = new Set(rawOpts.filter((o) => o.radio).map((o) => o.id));
 	const splitRadio = multi && radioIds.size > 0;
 	const arr = Array.isArray(selection[g.id]) ? (selection[g.id] as string[]) : [];
 	const radioValue = arr.find((id) => radioIds.has(id)) ?? null;
 	const checkedValue = arr.filter((id) => !radioIds.has(id));
-	const allOpts = groupOptionsFor(g, variantId);
+	const allOpts = optionsToData(workerOpts);
 	const radioOpts = allOpts.filter((o) => radioIds.has(o.id));
 	const checkOpts = allOpts.filter((o) => !radioIds.has(o.id));
+	const rawRadio = String(selection[g.id] || '');
+	const matchedRadioId = rawOpts.find((o) => o.id === rawRadio || o.slug === rawRadio)?.id ?? (rawRadio || null);
 
 	const setRadioSubset = (id: string): void => {
+		const radioOpt = rawOpts.find((o) => o.id === id);
+		if (radioOpt?.mandatory && id === radioValue) return;
+		const lockedRadio = rawOpts.find((o) => o.mandatory && radioIds.has(o.id));
+		if (lockedRadio && lockedRadio.id !== id) return;
 		const next =
 			id === radioValue
 				? checkedValue // toggle-off
 				: [...checkedValue, id];
-		onMulti(g.id, next);
+		const lockedChecks = rawOpts.filter((o) => o.mandatory && !radioIds.has(o.id)).map((o) => o.id);
+		onMulti(g.id, [...new Set([...next, ...lockedChecks])]);
 	};
 	const setCheckSubset = (ids: string[]): void => {
-		onMulti(g.id, radioValue ? [...ids, radioValue] : ids);
+		const locked = rawOpts.filter((o) => o.mandatory && !radioIds.has(o.id)).map((o) => o.id);
+		onMulti(g.id, [...new Set([...ids, ...locked, ...(radioValue ? [radioValue] : [])])]);
 	};
+
+	const setRadio = (id: string): void => {
+		const locked = rawOpts.find((o) => o.mandatory);
+		if (locked && locked.id !== id) return;
+		if (isRequired?.(g) && (selection[g.id] as string) === id) return;
+		if (locked && (selection[g.id] as string) === id) return;
+		if (isOptional?.(g) && (selection[g.id] as string) === id && onClearRadio) {
+			onClearRadio(g.id);
+		} else {
+			onRadio(g.id, id);
+		}
+	};
+
+	const categorized = !multi && hasColorCategories(rawOpts);
 
 	const groupEl = splitRadio ? (
 		<div className="cfg-group-split">
 			<OptionGroup
 				title={g.label}
+				required={isRequired?.(g)}
 				subtitle={g.description || undefined}
 				options={radioOpts}
-				optionVariant={radioOpts.some((o) => o.image) ? 'image' : 'default'}
+				optionVariant={radioOpts.some((o) => o.innerImage) ? 'image' : 'default'}
 				layout="grid-2"
 				formatPrice={money.delta}
 				type="radio"
@@ -93,7 +121,7 @@ export default function ConfiguratorGroup(props: ConfiguratorGroupProps) {
 			{checkOpts.length > 0 && (
 				<OptionGroup
 					options={checkOpts}
-					optionVariant={checkOpts.some((o) => o.image) ? 'image' : 'default'}
+					optionVariant={checkOpts.some((o) => o.innerImage) ? 'image' : 'default'}
 					optionDirection="horizontal"
 					layout={layoutFor(g.layout)}
 					formatPrice={money.delta}
@@ -103,29 +131,45 @@ export default function ConfiguratorGroup(props: ConfiguratorGroupProps) {
 				/>
 			)}
 		</div>
+	) : categorized ? (
+		<ColorCategoryGroup
+			title={g.label}
+			subtitle={g.description || undefined}
+			required={isRequired?.(g)}
+			options={allOpts}
+			value={matchedRadioId}
+			onChange={setRadio}
+			formatPrice={money.delta}
+			helpText={help?.helpText}
+			helpLinkLabel={help?.linkLabel}
+			onHelpLinkClick={help?.onClick}
+		/>
 	) : (
 		<OptionGroup
 			title={g.label}
 			subtitle={g.description || undefined}
 			headingAccessory={
-				(g.options[variantId] ?? []).some((o) => o.swatch) && g.showName && sel ? (
+				rawOpts.some((o) => o.swatch) && g.showName && sel ? (
 					<>
 						<span className="cfg-optgroup__accessory-name">{sel.label}</span>
-						{(sel.price ?? 0) > 0 && <Badge type="price">{money.delta(sel.price ?? 0)}</Badge>}
+						{sel.price != null && Number.isFinite(Number(sel.price)) ? (
+							<Badge type="price">{money.delta(sel.price)}</Badge>
+						) : null}
 					</>
 				) : undefined
 			}
-			options={groupOptionsFor(g, variantId)}
+			options={allOpts}
 			optionVariant={
-				(g.options[variantId] ?? []).some((o) => o.swatch)
+				rawOpts.some((o) => o.swatch)
 					? 'swatch'
-					: (g.options[variantId] ?? []).some((o) => o.image) && multi
+					: rawOpts.some((o) => o.innerImage)
 						? 'image'
 						: 'default'
 			}
 			optionDirection={multi ? 'horizontal' : undefined}
 			layout={layoutFor(g.layout)}
 			formatPrice={money.delta}
+			required={isRequired?.(g)}
 			helpText={help?.helpText}
 			helpLinkLabel={help?.linkLabel}
 			onHelpLinkClick={help?.onClick}
@@ -133,18 +177,17 @@ export default function ConfiguratorGroup(props: ConfiguratorGroupProps) {
 				? {
 						type: 'checkbox' as const,
 						value: (selection[g.id] as string[]) ?? [],
-						onChange: (ids: string[]) => onMulti(g.id, ids),
+						onChange: (ids: string[]) => {
+							const locked = rawOpts.filter((o) => o.mandatory).map((o) => o.id);
+							const next = [...new Set([...ids, ...locked])];
+							if (isRequired?.(g) && next.length === 0) return;
+							onMulti(g.id, next);
+						},
 					}
 				: {
 						type: 'radio' as const,
-						value: (selection[g.id] as string) ?? null,
-						onChange: (id: string) => {
-							if (isOptional?.(g) && (selection[g.id] as string) === id && onClearRadio) {
-								onClearRadio(g.id); // toggle-off: optional group, same option clicked
-							} else {
-								onRadio(g.id, id);
-							}
-						},
+						value: matchedRadioId,
+						onChange: setRadio,
 					})}
 		/>
 	);
@@ -158,10 +201,15 @@ export default function ConfiguratorGroup(props: ConfiguratorGroupProps) {
 			{groupEl}
 			{children.map((c) => {
 				if ((isMulti(g) || isOptional?.(g)) && !parentHasSelection) return null;
-				if ((c.options[variantId] ?? []).length === 0) return null; // empty for this variant
+				const childOpts = filterOptions ? filterOptions(c) : optionsForModel(c, variantId);
+				if (childOpts.length === 0) return null;
 				return (
-					<div key={c.id} className="cfg-subgroup">
-						<ConfiguratorGroup {...props} group={c} />
+					<div key={c.id} className="cfg-subgroup" data-group-anchor={c.id}>
+						<ConfiguratorGroup
+							{...props}
+							group={{ ...c, options: { ...c.options, [variantId]: childOpts } }}
+							allGroups={allGroups}
+						/>
 					</div>
 				);
 			})}

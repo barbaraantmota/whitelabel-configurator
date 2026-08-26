@@ -1,19 +1,5 @@
 import React from 'react';
 
-/**
- * Button — shared action component (Figma set 2252-9635).
- *
- * Figma property → prop mapping:
- *   Variable: Primary | Secondary   → variant
- *   Type:     Button | Link         → kind
- *   Icon Left / Icon Right          → iconLeft / iconRight
- *     pass `true` for the design's default chevron, or any ReactNode
- *     for a custom icon (e.g. the share/heart icons).
- *
- * Renders an <a> when `href` is given, otherwise a <button>.
- * Colors/radius come from the theme tokens, so brands restyle it for free.
- */
-
 export interface ButtonProps {
 	children: React.ReactNode;
 	variant?: 'primary' | 'secondary';
@@ -29,6 +15,10 @@ export interface ButtonProps {
 	/** For toggle buttons (e.g. expanders). */
 	ariaExpanded?: boolean;
 	ariaControls?: string;
+	/** Native tooltip text (e.g. blocked-state hint). */
+	title?: string;
+	/** Visually/semantically disabled but still interactive (hover + click). */
+	ariaDisabled?: boolean;
 	className?: string;
 }
 
@@ -36,8 +26,8 @@ function Chevron({ direction }: { direction: 'left' | 'right' }) {
 	return (
 		<svg
 			className="cfg-btn__icon"
-			width="22"
-			height="22"
+			width="18"
+			height="18"
 			viewBox="0 0 22 22"
 			fill="none"
 			aria-hidden="true"
@@ -67,6 +57,8 @@ export default function Button({
 	type = 'button',
 	ariaExpanded,
 	ariaControls,
+	title,
+	ariaDisabled,
 	className = '',
 }: ButtonProps) {
 	const classes = [
@@ -75,7 +67,7 @@ export default function Button({
 		`cfg-btn--${kind}`,
 		iconLeft && 'cfg-btn--icon-left',
 		iconRight && 'cfg-btn--icon-right',
-		disabled && 'is-disabled',
+		(disabled || ariaDisabled) && 'is-disabled',
 		className,
 	]
 		.filter(Boolean)
@@ -99,6 +91,8 @@ export default function Button({
 				onClick={onClick}
 				aria-expanded={ariaExpanded}
 				aria-controls={ariaControls}
+				aria-disabled={ariaDisabled || undefined}
+				title={title}
 			>
 				{content}
 			</a>
@@ -106,7 +100,16 @@ export default function Button({
 	}
 
 	return (
-		<button type={type} className={classes} onClick={onClick} disabled={disabled} aria-expanded={ariaExpanded} aria-controls={ariaControls}>
+		<button
+			type={type}
+			className={classes}
+			aria-disabled={ariaDisabled || undefined}
+			title={title}
+			onClick={onClick}
+			disabled={disabled}
+			aria-expanded={ariaExpanded}
+			aria-controls={ariaControls}
+		>
 			{content}
 		</button>
 	);

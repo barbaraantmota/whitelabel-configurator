@@ -1,47 +1,27 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
+import Modal from './Modal';
+import { useT } from '../../i18n';
 
 /**
- * ShareModal — Save/Share dialog (Figma 2245-6100 / 2245-7152).
- * Same structure for both; `kind` switches the copy. The configuration
- * URL is shown read-only with a copy action, plus social share targets.
+ * ShareModal — share dialog (Figma 2245-7152). Built on the Modal shell.
+ * Shows the configuration URL with a copy action, plus social share
+ * targets. (Saving is SaveModal — the email-capture form.)
  */
 
 export interface ShareModalProps {
 	open: boolean;
-	kind: 'save' | 'share';
 	url: string;
 	onClose: () => void;
-	/** Override the default copy per kind if needed. */
 	title?: string;
 	subtitle?: string;
 	socialTitle?: string;
 }
-
-const COPY = {
-	save: {
-		title: 'Save your build',
-		subtitle: 'Your configuration lives in this link. Save it to pick up right where you left off.',
-		socialTitle: 'Share with friends',
-	},
-	share: {
-		title: 'Share your build',
-		subtitle: 'Send your configuration to a friend, or get a second opinion before you buy.',
-		socialTitle: 'Share to',
-	},
-};
 
 function CopyIcon() {
 	return (
 		<svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
 			<rect x="9" y="9" width="12" height="12" rx="2" stroke="currentColor" strokeWidth="1.8" />
 			<path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" stroke="currentColor" strokeWidth="1.8" />
-		</svg>
-	);
-}
-function CloseIcon() {
-	return (
-		<svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-			<path d="M6 6l12 12M18 6L6 18" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
 		</svg>
 	);
 }
@@ -99,22 +79,19 @@ function MailIcon() {
 	);
 }
 
-export default function ShareModal({ open, kind, url, onClose, title, subtitle, socialTitle }: ShareModalProps) {
+export default function ShareModal({
+	open,
+	url,
+	onClose,
+	title,
+	subtitle,
+	socialTitle,
+}: ShareModalProps) {
+	const t = useT();
+	const heading = title ?? t('shareTitle');
+	const sub = subtitle ?? t('shareSubtitle');
+	const social = socialTitle ?? t('shareWith');
 	const [copied, setCopied] = useState(false);
-	const copy = COPY[kind];
-
-	useEffect(() => {
-		if (!open) return;
-		const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
-		document.addEventListener('keydown', onKey);
-		return () => document.removeEventListener('keydown', onKey);
-	}, [open, onClose]);
-
-	useEffect(() => {
-		if (!open) setCopied(false);
-	}, [open]);
-
-	if (!open) return null;
 
 	const copyUrl = (): void => {
 		navigator.clipboard
@@ -128,53 +105,40 @@ export default function ShareModal({ open, kind, url, onClose, title, subtitle, 
 		{ label: 'WhatsApp', href: `https://wa.me/?text=${enc}`, icon: <WhatsAppIcon /> },
 		{ label: 'Facebook', href: `https://www.facebook.com/sharer/sharer.php?u=${enc}`, icon: <FacebookIcon /> },
 		{ label: 'X', href: `https://twitter.com/intent/tweet?url=${enc}`, icon: <XIcon /> },
-		{ label: 'Email', href: `mailto:?subject=${encodeURIComponent('My BAAS build')}&body=${enc}`, icon: <MailIcon /> },
+		{ label: t('emailShare'), href: `mailto:?subject=${encodeURIComponent(t('emailSubject'))}&body=${enc}`, icon: <MailIcon /> },
 	];
 
 	return (
-		<div
-			className="cfg-root cfg-modal"
-			role="dialog"
-			aria-modal="true"
-			aria-label={title ?? copy.title}
-			onClick={(e) => e.target === e.currentTarget && onClose()}
-		>
-			<div className="cfg-modal__card">
-				<button type="button" className="cfg-modal__close" aria-label="Close" onClick={onClose}>
-					<CloseIcon />
-				</button>
-
-				<div className="cfg-modal__content">
-					<div className="cfg-modal__header">
-						<p className="cfg-modal__title">{title ?? copy.title}</p>
-						<p className="cfg-modal__subtitle">{subtitle ?? copy.subtitle}</p>
-					</div>
-
-					<button type="button" className="cfg-modal__url" onClick={copyUrl} title="Copy link">
-						<span className="cfg-modal__url-text">{url}</span>
-						<span className="cfg-modal__url-icon">{copied ? '✓' : <CopyIcon />}</span>
-					</button>
-					{copied && <span className="cfg-modal__copied">Link copied</span>}
+		<Modal open={open} onClose={onClose} ariaLabel={heading}>
+			<div className="cfg-modal__content">
+				<div className="cfg-modal__header">
+					<p className="cfg-modal__title">{heading}</p>
+					<p className="cfg-modal__subtitle">{sub}</p>
 				</div>
 
-				<div className="cfg-modal__content">
-					<p className="cfg-modal__social-title">{socialTitle ?? copy.socialTitle}</p>
-					<div className="cfg-modal__socials">
-						{socials.map((s) => (
-							<a
-								key={s.label}
-								className="cfg-modal__social"
-								href={s.href}
-								target="_blank"
-								rel="noopener noreferrer"
-								aria-label={`Share via ${s.label}`}
-							>
-								{s.icon}
-							</a>
-						))}
-					</div>
+				<button type="button" className="cfg-modal__url" onClick={copyUrl} title={t('copyLink')}>
+					<span className="cfg-modal__url-text">{url}</span>
+					<span className="cfg-modal__url-icon">{copied ? t('linkCopied') : <CopyIcon />}</span>
+				</button>
+			</div>
+
+			<div className="cfg-modal__content">
+				<p className="cfg-modal__social-title">{social}</p>
+				<div className="cfg-modal__socials">
+					{socials.map((s) => (
+						<a
+							key={s.label}
+							className="cfg-modal__social"
+							href={s.href}
+							target="_blank"
+							rel="noopener noreferrer"
+							aria-label={t('shareVia', { name: s.label })}
+						>
+							{s.icon}
+						</a>
+					))}
 				</div>
 			</div>
-		</div>
+		</Modal>
 	);
 }

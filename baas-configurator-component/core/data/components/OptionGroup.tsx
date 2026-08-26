@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import Button from './Button';
 import Option, { OptionData, OptionType, OptionVariant, OptionDirection, OptionAlign } from './Option';
 import ColorSwatch from './ColorSwatch';
+import { useT } from '../../i18n';
 
 /**
  * OptionGroup — radio/checkbox option selector for the configurator.
@@ -35,6 +36,8 @@ interface BaseProps {
 	optionAlign?: OptionAlign;
 	/** Show only N options until expanded; omit to show all. */
 	collapsedCount?: number;
+	/** Required group: renders an asterisk after the title. */
+	required?: boolean;
 	helpText?: string;
 	helpLinkLabel?: string;
 	helpLinkHref?: string;
@@ -69,6 +72,7 @@ export default function OptionGroup(props: OptionGroupProps) {
 		optionDirection,
 		optionAlign = 'left',
 		collapsedCount,
+		required = false,
 		helpText,
 		helpLinkLabel,
 		helpLinkHref,
@@ -76,6 +80,7 @@ export default function OptionGroup(props: OptionGroupProps) {
 		formatPrice,
 		className = '',
 	} = props;
+	const t = useT();
 
 	const type: OptionType = props.type === 'checkbox' ? 'checkbox' : 'radio';
 
@@ -99,10 +104,16 @@ export default function OptionGroup(props: OptionGroupProps) {
 	const isSelected = (id: string): boolean => (props.type === 'checkbox' ? props.value.includes(id) : props.value === id);
 
 	const handleSelect = (opt: OptionData): void => {
+		if (opt.disabled) return;
 		if (props.type === 'checkbox') {
+			if (opt.mandatory && props.value.includes(opt.id)) return;
 			const next = props.value.includes(opt.id) ? props.value.filter((v) => v !== opt.id) : [...props.value, opt.id];
-			props.onChange(next, opt);
+			const locked = options.filter((o) => o.mandatory).map((o) => o.id);
+			props.onChange([...new Set([...next, ...locked])], opt);
 		} else {
+			const locked = options.find((o) => o.mandatory);
+			if (locked && locked.id !== opt.id) return;
+			if (opt.mandatory && props.value === opt.id) return;
 			props.onChange(opt.id, opt);
 		}
 	};
@@ -118,10 +129,15 @@ export default function OptionGroup(props: OptionGroupProps) {
 					<div className="cfg-optgroup__heading-text">
 						<legend id={`${groupId}-title`} className="cfg-optgroup__title">
 							{title}
+							{required && (
+								<span className="cfg-optgroup__required" aria-hidden="true">
+									*
+								</span>
+							)}
 						</legend>
 						{subtitle && <p className="cfg-optgroup__subtitle">{subtitle}</p>}
+						{headingAccessory && <div className="cfg-optgroup__heading-accessory">{headingAccessory}</div>}
 					</div>
-					{headingAccessory && <div className="cfg-optgroup__heading-accessory">{headingAccessory}</div>}
 				</div>
 			)}
 
@@ -135,6 +151,7 @@ export default function OptionGroup(props: OptionGroupProps) {
 							name={opt.label}
 							selected={isSelected(opt.id)}
 							disabled={opt.disabled}
+							locked={!!opt.mandatory}
 							onSelect={() => handleSelect(opt)}
 						/>
 					) : (
@@ -148,12 +165,13 @@ export default function OptionGroup(props: OptionGroupProps) {
 							label={opt.label}
 							sublabel={opt.sublabel}
 							price={opt.price}
-							image={opt.image}
 							imageAlt={opt.imageAlt}
+							innerImage={opt.innerImage}
 							badge={opt.badge}
 							tags={opt.tags}
 							helpText={opt.helpText}
 							disabled={opt.disabled}
+							locked={!!opt.mandatory}
 							formatPrice={formatPrice}
 							onSelect={() => handleSelect(opt)}
 						/>
@@ -181,22 +199,22 @@ export default function OptionGroup(props: OptionGroupProps) {
 						</svg>
 					}
 				>
-					{expanded ? 'Show fewer options' : 'See all options'}
+					{expanded ? t('showFewerOptions') : t('seeAllOptions')}
 				</Button>
 			)}
 
-			{(collapsible || helpText) && <hr className="cfg-optgroup__divider" />}
+			{(collapsible || helpText || helpLinkLabel) && <hr className="cfg-optgroup__divider" />}
 
-			{helpText && (
+			{(helpText || helpLinkLabel) && (
 				<p className="cfg-optgroup__help">
-					{helpText}{' '}
+					{helpText ? <>{helpText}{' '}</> : null}
 					{helpLinkLabel && onHelpLinkClick ? (
-						<button type="button" className="cfg-btn--primary cfg-btn--link" onClick={onHelpLinkClick}>
+						<button type="button" className="cfg-optgroup__help-link" onClick={onHelpLinkClick}>
 							{helpLinkLabel}
 						</button>
 					) : (
 						helpLinkLabel && (
-							<a className="cfg-btn--primary cfg-btn--link" href={helpLinkHref || '#'}>
+							<a className="cfg-optgroup__help-link" href={helpLinkHref || '#'}>
 								{helpLinkLabel}
 							</a>
 						)

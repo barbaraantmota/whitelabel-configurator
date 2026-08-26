@@ -17,7 +17,6 @@ export const BRANDS: Record<string, Theme> = {
 	// example second brand — replace with the real one when it lands
 	'element-houses': {
 		accent: '#c05621',
-		font: "'Inter', sans-serif",
 		radius: '2px',
 		previewBg: '#efece6',
 	},

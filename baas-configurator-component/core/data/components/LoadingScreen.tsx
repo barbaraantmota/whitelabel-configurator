@@ -1,4 +1,5 @@
 import React from 'react';
+import { useT } from '../../i18n';
 
 /**
  * LoadingScreen — full-viewport blank state with a small pulsing logo,
@@ -17,9 +18,11 @@ export interface LoadingScreenProps {
 	className?: string;
 }
 
-export default function LoadingScreen({ logoUrl, label = 'Loading configurator', className = '' }: LoadingScreenProps) {
+export default function LoadingScreen({ logoUrl, label, className = '' }: LoadingScreenProps) {
+	const t = useT();
+	const status = label ?? t('loading');
 	return (
-		<div className={`cfg-root cfg-loading ${className}`.trim()} role="status" aria-live="polite" aria-label={label}>
+		<div className={`cfg-root cfg-loading ${className}`.trim()} role="status" aria-live="polite" aria-label={status}>
 			{logoUrl ? <img className="cfg-loading__logo" src={logoUrl} alt="" /> : <span className="cfg-loading__dot" aria-hidden="true" />}
 		</div>
 	);

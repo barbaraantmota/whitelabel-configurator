@@ -1,5 +1,6 @@
 import React from 'react';
 import Badge from './Badge';
+import Tooltip from './Tooltip';
 
 /**
  * Option — configurator option card.
@@ -30,15 +31,24 @@ export interface OptionData {
 	price?: number;
 	image?: string;
 	imageAlt?: string;
-	/** CSS colour from CMS — required when rendered as a swatch. */
+	innerImage?: string;
 	color?: string;
 	/** Optional accent badge, e.g. "Best seller". */
 	badge?: string;
 	/** Muted tag chips from the CMS Tags collection, e.g. ["Ideal for beginners"]. */
-	tags?: string[];
+	tags?: (string | { label: string; icon?: string })[];
 	/** Per-option help text (CMS field help-text) — shows the info-dot tooltip on the image. */
 	helpText?: string;
 	disabled?: boolean;
+	/** CMS Mandatory switch: stays selected; cannot be toggled off. */
+	mandatory?: boolean;
+	/** CMS Number field "order" — smallest first; empty falls back to price. */
+	order?: number;
+	/** Frame colour → color-categories collection reference. */
+	category?: string;
+	categoryLabel?: string;
+	categorySpec?: string;
+	categoryOrder?: number;
 }
 
 export interface OptionProps {
@@ -56,13 +66,16 @@ export interface OptionProps {
 	/** URL for the 64px thumb (variant="image"). */
 	image?: string;
 	imageAlt?: string;
+	innerImage?: string;
 	/** Help text — renders the info-dot tooltip over the thumb when set. */
 	helpText?: string;
 	/** Optional accent badge chip rendered next to the price, e.g. "Best seller". */
 	badge?: string;
 	/** Muted tag chips rendered next to the price, e.g. ["Ideal for beginners"]. */
-	tags?: string[];
+	tags?: (string | { label: string; icon?: string })[];
 	disabled?: boolean;
+	/** Mandatory CMS switch: selected and cannot be toggled off. */
+	locked?: boolean;
 	/** Parent decides select vs toggle semantics. */
 	onSelect?: () => void;
 	formatPrice?: (price: number | undefined) => string;
@@ -81,9 +94,9 @@ const defaultFormatPrice = (price: number | undefined): string => {
 
 function CheckIndicator({ checked }: { checked: boolean }) {
 	return checked ? (
-		<svg className="cfg-option__check" width="20" height="20" viewBox="0 0 20 20" aria-hidden="true">
-			<rect width="20" height="20" rx="5" fill="var(--cfg-accent)" />
-			<path d="M5.5 10.2l3 3 6-6.4" stroke="#14181a" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" fill="none" />
+		<svg className="cfg-option__check cfg-option__check--on" width="20" height="20" viewBox="0 0 20 20" aria-hidden="true">
+			<rect width="20" height="20" rx="5" fill="currentColor" />
+			<path d="M5.5 10.2l3 3 6-6.4" stroke="#fff" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" fill="none" />
 		</svg>
 	) : (
 		<svg className="cfg-option__check" width="20" height="20" viewBox="0 0 20 20" aria-hidden="true">
@@ -111,20 +124,25 @@ export default function Option({
 	label,
 	sublabel,
 	price,
-	image,
 	imageAlt,
+	innerImage,
 	helpText,
 	badge,
 	tags = [],
 	disabled = false,
+	locked = false,
 	onSelect,
 	formatPrice = defaultFormatPrice,
 	className = '',
 }: OptionProps) {
-	const isSelected = status ? status === 'selected' : selected;
-	const isImage = variant === 'image' && !!image;
+	const thumbSrc = innerImage;
+	const isLocked = !!locked;
+	const isSelected = (status ? status === 'selected' : selected) || isLocked;
+	const isImage = !!thumbSrc;
 	const isCheckbox = type === 'checkbox';
-	const priceLabel = price !== undefined ? formatPrice(price) : null;
+	const priceValue = Number(price);
+	const priceLabel =
+		price !== undefined && price !== null && Number.isFinite(priceValue) ? formatPrice(priceValue) : null;
 
 	const classes = [
 		'cfg-root',
@@ -132,18 +150,26 @@ export default function Option({
 		`cfg-option--${direction}`,
 		`cfg-option--${isImage ? 'image' : 'default'}`,
 		`cfg-option--${align}`,
+		disabled && 'is-disabled',
+		isLocked && 'is-locked',
 		isCheckbox ? 'cfg-option--checkbox' : 'cfg-option--radio',
 		isSelected && 'is-selected',
-		disabled && 'is-disabled',
 		className,
 	]
 		.filter(Boolean)
 		.join(' ');
 
+	const tooltipEl = helpText ? (
+		<Tooltip title={label} text={helpText} className={isImage ? 'cfg-option__tooltip--overlay' : 'cfg-option__tooltip--inline'} />
+	) : null;
+
 	const labelBlock = (
 		<span className="cfg-option__label">
-			<span className="cfg-option__name">{label}</span>
-			{sublabel && <span className="cfg-option__sub">{sublabel}</span>}
+			<span className="cfg-option__name-row">
+				<span className="cfg-option__name">{label}</span>
+				{!isImage && tooltipEl}
+			</span>
+			{sublabel ? <span className="cfg-option__sub">{sublabel}</span> : null}
 		</span>
 	);
 
@@ -155,11 +181,13 @@ export default function Option({
 						{priceLabel}
 					</Badge>
 				)}
-				{tags.map((t) => (
-					<Badge key={t} type="tag" className="cfg-option__tag">
-						{t}
-					</Badge>
-				))}
+				{tags
+					.map((t) => (typeof t === 'string' ? { label: t, icon: undefined } : t))
+					.map((t) => (
+						<Badge key={t.label} type="tag" icon={t.icon} className="cfg-option__tag">
+							{t.label}
+						</Badge>
+					))}
 				{badge && <span className="cfg-option__badge">{badge}</span>}
 			</span>
 		) : null;
@@ -186,7 +214,7 @@ export default function Option({
 		body = (
 			<>
 				{isCheckbox && <CheckIndicator checked={isSelected} />}
-				<Thumb src={image} alt={imageAlt} />
+				<Thumb src={thumbSrc} alt={imageAlt} />
 				{labelBlock}
 				{priceChip}
 			</>
@@ -197,7 +225,8 @@ export default function Option({
 				<span className="cfg-option__media-row">
 					<span className="cfg-option__media">
 						{isCheckbox && <CheckIndicator checked={isSelected} />}
-						<Thumb src={image} alt={imageAlt} />
+						<Thumb src={thumbSrc} alt={imageAlt} />
+						{tooltipEl}
 					</span>
 					{priceChip}
 				</span>
@@ -211,9 +240,10 @@ export default function Option({
 			type="button"
 			role={isCheckbox ? 'checkbox' : 'radio'}
 			aria-checked={isSelected}
+			aria-disabled={disabled || locked || undefined}
 			disabled={disabled}
 			className={classes}
-			onClick={() => !disabled && onSelect?.()}
+			onClick={() => !disabled && !locked && onSelect?.()}
 		>
 			{body}
 		</button>

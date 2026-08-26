@@ -18,8 +18,8 @@ export default function ComparisonTable({ columns, rows, className = '' }: Compa
 	return (
 		<div className={`cfg-root cfg-table cfg-table--compare ${className}`.trim()}>
 			<TableRow>
-				{columns.map((c) => (
-					<TableCell key={c} variant="header">
+				{columns.map((c, i) => (
+					<TableCell key={i} variant="header">
 						{c}
 					</TableCell>
 				))}

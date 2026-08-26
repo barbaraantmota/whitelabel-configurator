@@ -1,97 +1,70 @@
-import React, { useState } from 'react';
+import React from 'react';
 import SummaryTable, { SummaryLine } from './SummaryTable';
-import Button from './Button';
 import InfoCard, { InfoCardProps } from './InfoCard';
 import type { Money } from './ConfiguratorGroup';
+import { useT } from '../../i18n';
 
 /**
- * SummaryStep — the final tab: price breakdown, show/hide toggle,
- * quantity + product total, info cards.
+ * SummaryStep — the final tab: full price breakdown, quantity + product total, info cards.
  */
 
 export interface SummaryStepProps {
 	title: React.ReactNode;
 	lines: SummaryLine[];
 	total: number;
-	/** Rows shown while the resume is collapsed. */
-	collapsedRows?: number;
 	money: Money;
 	qty: number;
 	onQtyChange: (qty: number) => void;
 	maxQty?: number;
 	cards?: InfoCardProps[];
 	productTotalLabel?: string;
+	/** When set, the resume table is replaced by this text. */
+	purchaseDescription?: string;
+	onLineClick?: (line: SummaryLine) => void;
 }
 
 export default function SummaryStep({
 	title,
 	lines,
 	total,
-	collapsedRows = 3,
 	money,
 	qty,
 	onQtyChange,
 	maxQty = 5,
 	cards = [],
-	productTotalLabel = 'Product Total',
+	productTotalLabel,
+	purchaseDescription,
+	onLineClick,
 }: SummaryStepProps) {
-	const [showResume, setShowResume] = useState(false);
-	const visibleLines = showResume ? lines : lines.slice(0, collapsedRows);
-	const collapsible = lines.length > collapsedRows;
+	const t = useT();
+	const hasPurchaseDescription = Boolean(purchaseDescription && purchaseDescription.trim().length > 0);
 
 	return (
 		<div className="cfg-summary">
 			<h2 className="cfg-summary__title">{title}</h2>
 
-			<div className="cfg-summary-resume">
+			{hasPurchaseDescription ? (
+				<div className="cfg-summary__purchase-desc" dangerouslySetInnerHTML={{ __html: purchaseDescription! }} />
+			) : (
 				<div className="cfg-summary__table">
-					<SummaryTable lines={visibleLines} total={total} showTotal={showResume} formatPrice={money.euro} />
+					<SummaryTable lines={lines} total={total} formatPrice={money.euro} onLineClick={onLineClick} />
 				</div>
+			)}
 
-				{collapsible && (
-					<Button
-						kind="link"
-						className="cfg-summary__toggle"
-						ariaExpanded={showResume}
-						onClick={() => setShowResume((v) => !v)}
-						iconLeft={
-							<svg
-								width="16"
-								height="16"
-								viewBox="0 0 16 16"
-								fill="none"
-								aria-hidden="true"
-								style={{ transform: showResume ? 'none' : 'rotate(180deg)' }}
-							>
-								<path
-									d="M3.333 10 8 5.333 12.667 10"
-									stroke="currentColor"
-									strokeWidth="1.6"
-									strokeLinecap="round"
-									strokeLinejoin="round"
-								/>
-							</svg>
-						}
-					>
-						{showResume ? 'Hide full resume' : 'Show full resume'}
-					</Button>
-				)}
-
-				<div className="cfg-summary__order">
-					<label className="cfg-summary__qty">
-						<span className="cfg-visually-hidden">Quantity</span>
-						<select value={qty} onChange={(e) => onQtyChange(Number(e.target.value))}>
-							{Array.from({ length: maxQty }, (_, i) => i + 1).map((n) => (
-								<option key={n} value={n}>
-									{String(n).padStart(2, '0')}
-								</option>
-							))}
-						</select>
-					</label>
-					<div className="cfg-summary__product-total">
-						<span>{productTotalLabel}</span>
-						<strong>{money.euro(total * qty)}</strong>
-					</div>
+			<div className="cfg-summary__order">
+				<label className="cfg-summary__qty">
+					<span className="cfg-visually-hidden">{t('quantity')}</span>
+					<select value={qty} onChange={(e) => onQtyChange(Number(e.target.value))}>
+						{Array.from({ length: maxQty }, (_, i) => i + 1).map((n) => (
+							<option key={n} value={n}>
+								{String(n).padStart(2, '0')}
+							</option>
+						))}
+					</select>
+				</label>
+				<div className="cfg-summary__product-total">
+					<span>{productTotalLabel ?? t('productTotal')}</span>
+					<strong>{money.euro(total * qty)}</strong>
 				</div>
 			</div>
 

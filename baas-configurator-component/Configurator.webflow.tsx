@@ -2,12 +2,10 @@ import React from 'react';
 import { declareComponent } from '@webflow/react';
 import { props } from '@webflow/data-types';
 import Customizer from './Customizer';
-import './core/styles/configurator.css';
 
 export default declareComponent(Customizer, {
 	name: 'Bike Configurator',
-	description: 'JSON-driven product configurator: live preview, share links, quote summary.',
-	options: { ssr: false },
+	description: 'JSON-driven product configurator',
 	props: {
 		configUrl: props.Text({
 			name: 'Config URL',

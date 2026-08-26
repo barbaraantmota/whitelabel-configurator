@@ -6,6 +6,7 @@ export interface ColorSwatchProps {
 	name: string;
 	selected?: boolean;
 	disabled?: boolean;
+	locked?: boolean;
 	onSelect?: () => void;
 	className?: string;
 }
@@ -16,22 +17,33 @@ export default function ColorSwatch({
 	name,
 	selected = false,
 	disabled = false,
+	locked = false,
 	onSelect,
 	className = '',
 }: ColorSwatchProps) {
-	const classes = ['cfg-root', 'cfg-swatch', selected && 'is-selected', disabled && 'is-disabled', className].filter(Boolean).join(' ');
+	const isLocked = !!locked;
+	const isSelected = selected || isLocked;
+	const classes = [
+		'cfg-root',
+		'cfg-swatch',
+		isSelected && 'is-selected',
+		disabled && 'is-disabled',
+		isLocked && 'is-locked',
+		className,
+	].filter(Boolean).join(' ');
 
 	return (
 		<button
 			type="button"
 			role={type}
-			aria-checked={selected}
+			aria-checked={isSelected}
+			aria-disabled={disabled || isLocked || undefined}
 			aria-label={name}
 			title={name}
 			disabled={disabled}
 			className={classes}
 			style={{ '--swatch': color } as React.CSSProperties}
-			onClick={() => !disabled && onSelect?.()}
+			onClick={() => !disabled && !locked && onSelect?.()}
 		>
 			<span className="cfg-swatch__dot" />
 		</button>

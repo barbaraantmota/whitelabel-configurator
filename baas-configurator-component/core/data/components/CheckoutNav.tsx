@@ -1,10 +1,8 @@
-import React from 'react';
+import React, { useState } from 'react';
 import Button from './Button';
-
-/**
- * CheckoutNav — sticky bottom navigation bar (Figma 2267-13179).
- * Actions render through the shared <Button /> component.
- */
+import Modal from './Modal';
+import { TableCell, TableRow } from './TableCell';
+import { useT } from '../../i18n';
 
 export interface CheckoutNavProps {
 	price: number;
@@ -17,30 +15,57 @@ export interface CheckoutNavProps {
 	onAddToCart?: () => void;
 	addToCartLabel?: string;
 	primaryDisabled?: boolean;
+	/** Hover hint while blocked, e.g. "Please fill in the Frame sizes". */
+	primaryBlockedHint?: string;
+	/** Click while blocked → jump to the first missing required group. */
+	onPrimaryBlockedClick?: () => void;
 	formatPrice?: (price: number) => string;
 	className?: string;
 }
 
 const defaultFormatPrice = (price: number): string => `€${new Intl.NumberFormat('nl-NL', { maximumFractionDigits: 0 }).format(price)}`;
+const LEASE_MONTHS = 48;
+
+function ChevronDown() {
+	return (
+		<svg className="cfg-checkoutnav__chevron" width="16" height="16" viewBox="0 0 22 22" fill="none" aria-hidden="true">
+			<path d="M4.583 8.25 11 14.667 17.417 8.25" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+		</svg>
+	);
+}
 
 export default function CheckoutNav({
 	price,
-	subtext,
 	onPriceClick,
 	onPrevious,
-	previousLabel = 'Previous',
+	previousLabel,
 	onNext,
-	nextLabel = 'Next',
+	nextLabel,
 	onAddToCart,
-	addToCartLabel = 'Add to cart',
+	addToCartLabel,
 	primaryDisabled = false,
+	primaryBlockedHint,
+	onPrimaryBlockedClick,
 	formatPrice = defaultFormatPrice,
 	className = '',
 }: CheckoutNavProps) {
-	const priceLabel = formatPrice(price);
+	const t = useT();
+	const [leaseOpen, setLeaseOpen] = useState(false);
+	const totalLabel = formatPrice(price);
+	const monthly = Math.round((Number(price) || 0) / LEASE_MONTHS);
+	const monthlyLabel = `${formatPrice(monthly)} ${t('perMonth')}`;
+	const prev = previousLabel ?? t('previous');
+	const next = nextLabel ?? t('next');
+	const addToCart = addToCartLabel ?? t('buyOrLease');
+	const leaseDetails: [string, string][] = [
+		[t('leaseTerm'), t('leaseTermValue')],
+		[t('leaseTheft'), t('leaseIncluded')],
+		[t('leaseDamage'), t('leaseIncluded')],
+		[t('leaseCarbon'), t('leaseIncluded')],
+	];
 
 	return (
-		<nav className={`cfg-root cfg-checkoutnav ${className}`.trim()} aria-label="Checkout">
+		<nav className={`cfg-root cfg-checkoutnav ${className}`.trim()} aria-label={t('checkoutAria')}>
 			<div className="cfg-checkoutnav__row">
 				<div className="cfg-checkoutnav__summary">
 					{onPriceClick ? (
@@ -50,34 +75,82 @@ export default function CheckoutNav({
 							onClick={onPriceClick}
 							aria-haspopup="dialog"
 						>
-							{priceLabel}
+							{totalLabel}
 						</button>
 					) : (
-						<p className="cfg-checkoutnav__price">{priceLabel}</p>
+						<div className="cfg-checkoutnav__price">
+							<span className="cfg-checkoutnav__subtext"> {t('totalPrice')}</span>
+							{totalLabel}
+						</div>
 					)}
-					{subtext && <p className="cfg-checkoutnav__subtext">{subtext}</p>}
+					<button
+						type="button"
+						className="cfg-checkoutnav__price"
+						onClick={() => setLeaseOpen(true)}
+						aria-haspopup="dialog"
+						aria-expanded={leaseOpen}
+					>
+						<span className="cfg-checkoutnav__subtext"> {t('leaseFrom')}</span>
+						<div>
+							{monthlyLabel}* <ChevronDown />
+						</div>
+					</button>
 				</div>
 
 				<div className="cfg-checkoutnav__actions">
 					{onPrevious && (
 						<Button variant="secondary" kind="link" iconLeft onClick={onPrevious}>
-							{previousLabel}
+							{prev}
 						</Button>
 					)}
+					{onAddToCart &&
+						(primaryDisabled && onPrimaryBlockedClick ? (
+							<Button iconRight ariaDisabled title={primaryBlockedHint} onClick={onPrimaryBlockedClick}>
+								{addToCart}
+							</Button>
+						) : (
+							<Button iconRight onClick={onAddToCart} disabled={primaryDisabled}>
+								{addToCart}
+							</Button>
+						))}
 
-					{onAddToCart && (
-						<Button iconRight onClick={onAddToCart} disabled={primaryDisabled}>
-							{addToCartLabel}
-						</Button>
-					)}
-
-					{onNext && (
-						<Button iconRight onClick={onNext} disabled={primaryDisabled}>
-							{nextLabel}
-						</Button>
-					)}
+					{(onNext || (primaryDisabled && onPrimaryBlockedClick)) &&
+						(primaryDisabled && onPrimaryBlockedClick ? (
+							<Button iconRight ariaDisabled title={primaryBlockedHint} onClick={onPrimaryBlockedClick}>
+								{next}
+							</Button>
+						) : (
+							<Button iconRight onClick={onNext} disabled={primaryDisabled}>
+								{next}
+							</Button>
+						))}
 				</div>
 			</div>
+
+			<Modal open={leaseOpen} onClose={() => setLeaseOpen(false)} ariaLabel={t('leaseInfoAria')} className="cfg-leaseinfo">
+				<div className="cfg-leaseinfo__stats">
+					<div className="cfg-leaseinfo__stat">
+						<p className="cfg-leaseinfo__kicker">{t('leasePrivate')}</p>
+						<p className="cfg-leaseinfo__value">{monthlyLabel}</p>
+					</div>
+					<div className="cfg-leaseinfo__stat">
+						<p className="cfg-leaseinfo__kicker">{t('leaseTotalBike')}</p>
+						<p className="cfg-leaseinfo__value">{totalLabel}</p>
+					</div>
+				</div>
+				<hr className="cfg-leaseinfo__rule" />
+				<div className="cfg-table cfg-table--plain">
+					{leaseDetails.map(([label, value]) => (
+						<TableRow key={label}>
+							<TableCell divider={false}>{label}</TableCell>
+							<TableCell divider={false} align="right">
+								{value}
+							</TableCell>
+						</TableRow>
+					))}
+				</div>
+				<p className="cfg-leaseinfo__note">{t('leaseNote')}</p>
+			</Modal>
 		</nav>
 	);
 }

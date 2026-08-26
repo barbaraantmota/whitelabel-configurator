@@ -69,7 +69,22 @@ export function TableRow({ interactive = false, onClick, children, className = '
 	const classes = ['cfg-row', interactive && 'cfg-row--interactive', className].filter(Boolean).join(' ');
 
 	return (
-		<div className={classes} onClick={onClick}>
+		<div
+			className={classes}
+			onClick={onClick}
+			role={interactive ? 'button' : undefined}
+			tabIndex={interactive ? 0 : undefined}
+			onKeyDown={
+				interactive && onClick
+					? (e) => {
+							if (e.key === 'Enter' || e.key === ' ') {
+								e.preventDefault();
+								onClick();
+							}
+						}
+					: undefined
+			}
+		>
 			{children}
 		</div>
 	);

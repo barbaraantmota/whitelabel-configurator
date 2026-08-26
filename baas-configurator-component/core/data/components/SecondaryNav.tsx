@@ -1,5 +1,6 @@
 import React, { useEffect, useId, useRef, useState } from 'react';
 import Button from './Button';
+import { useT } from '../../i18n';
 
 /**
  * SecondaryNav — "Review my build" bar with Share/Save actions
@@ -47,16 +48,20 @@ function HeartIcon() {
 
 export default function SecondaryNav({
 	count,
-	reviewLabel = 'Review my build',
+	reviewLabel,
 	children,
 	onShare,
-	shareLabel = 'Share',
+	shareLabel,
 	onSave,
-	saveLabel = 'Save',
+	saveLabel,
 	open,
 	onToggle,
 	className = '',
 }: SecondaryNavProps) {
+	const t = useT();
+	const review = reviewLabel ?? t('navReview');
+	const share = shareLabel ?? t('navShare');
+	const save = saveLabel ?? t('navSave');
 	const [internalOpen, setInternalOpen] = useState(false);
 	const isControlled = open !== undefined;
 	const isOpen = isControlled ? open : internalOpen;
@@ -87,18 +92,18 @@ export default function SecondaryNav({
 		<div ref={rootRef} className={`cfg-root cfg-secnav ${className}`.trim()}>
 			<div className="cfg-secnav__bar">
 				<Button kind="link" onClick={toggle} ariaExpanded={isOpen} ariaControls={panelId} className="cfg-secnav__review">
-					{reviewLabel} ({count})
+					{review} ({count})
 				</Button>
 
 				<div className="cfg-secnav__actions">
 					{onShare && (
 						<Button variant="secondary" kind="link" iconLeft={<ShareIcon />} onClick={onShare}>
-							{shareLabel}
+							{share}
 						</Button>
 					)}
 					{onSave && (
 						<Button variant="secondary" kind="link" iconLeft={<HeartIcon />} onClick={onSave}>
-							{saveLabel}
+							{save}
 						</Button>
 					)}
 				</div>
