@@ -15,6 +15,10 @@ export interface CheckoutNavProps {
 	nextLabel?: string;
 	onAddToCart?: () => void;
 	addToCartLabel?: string;
+	/** Lease CTA — shown next to Buy on the summary step. */
+	onLease?: () => void;
+	leaseHref?: string;
+	leaseLabel?: string;
 	primaryDisabled?: boolean;
 	/** Hover hint while blocked, e.g. "Please fill in the Frame sizes". */
 	primaryBlockedHint?: string;
@@ -52,6 +56,9 @@ export default function CheckoutNav({
 	nextLabel,
 	onAddToCart,
 	addToCartLabel,
+	onLease,
+	leaseHref,
+	leaseLabel,
 	primaryDisabled = false,
 	primaryBlockedHint,
 	onPrimaryBlockedClick,
@@ -64,9 +71,9 @@ export default function CheckoutNav({
 	const totalLabel = formatPrice(price);
 	const monthly = monthlyLease(price);
 	const monthlyLabel = `${formatMonthly(monthly, locale)} ${t('perMonth')}`;
-	const prev = previousLabel ?? t('previous');
 	const next = nextLabel ?? t('next');
-	const addToCart = addToCartLabel ?? t('buyOrLease');
+	const buy = addToCartLabel ?? t('buy');
+	const lease = leaseLabel ?? t('lease');
 	const leaseDetails: [string, string][] = [
 		[t('leaseTerm'), t('leaseTermValue')],
 		[t('leaseTheft'), t('leaseIncluded')],
@@ -109,18 +116,26 @@ export default function CheckoutNav({
 
 				<div className="cfg-checkoutnav__actions">
 					{onPrevious && (
-						<Button variant="secondary" kind="link" iconLeft onClick={onPrevious}>
-							{prev}
-						</Button>
+						<Button variant="secondary" kind="link" iconLeft ariaLabel={t('previous')} title={t('previous')} onClick={onPrevious} />
 					)}
 					{onAddToCart &&
 						(primaryDisabled && onPrimaryBlockedClick ? (
-							<Button iconRight ariaDisabled title={primaryBlockedHint} onClick={onPrimaryBlockedClick}>
-								{addToCart}
+							<Button ariaDisabled title={primaryBlockedHint} onClick={onPrimaryBlockedClick}>
+								{buy}
 							</Button>
 						) : (
-							<Button iconRight onClick={onAddToCart} disabled={primaryDisabled}>
-								{addToCart}
+							<Button onClick={onAddToCart} disabled={primaryDisabled}>
+								{buy}
+							</Button>
+						))}
+					{(onLease || leaseHref) &&
+						(primaryDisabled && onPrimaryBlockedClick ? (
+							<Button ariaDisabled title={primaryBlockedHint} onClick={onPrimaryBlockedClick}>
+								{lease}
+							</Button>
+						) : (
+							<Button href={leaseHref} onClick={onLease} disabled={primaryDisabled}>
+								{lease}
 							</Button>
 						))}
 

@@ -46,6 +46,7 @@ import SaveModal from './core/data/components/SaveModal';
 import { useShareUrlSync, parseConfiguratorSearch, modeFromSearch, familyFromSearch } from './core/data/shareUrl';
 import { usePreviewGroup } from './core/data/usePreviewGroup';
 import { I18nProvider, useResolvedLocale, useT } from './core/i18n';
+import { buildLeaseHref } from './core/data/lease';
 
 export interface CustomizerProps {
 	configUrl?: string;
@@ -582,6 +583,23 @@ function CustomizerApp({
 		}
 	}, [section]);
 
+	const leaseHref = useMemo(() => {
+		const model = String(activeVariant?.slug || sel.variantId || 'novel-aero');
+		const group = config?.groups?.find((g) => g.id === 'groupsets');
+		const selectedId = String(
+			Array.isArray(sel.selection.groupsets) ? sel.selection.groupsets[0] : sel.selection.groupsets || '',
+		);
+		const groupset = group
+			? optionsForModel(group, sel.variantId || model, config).find((o) => o.id === selectedId || o.slug === selectedId)
+			: undefined;
+		return buildLeaseHref({
+			brand,
+			variantId: model,
+			groupset: String(groupset?.slug || groupset?.label || ''),
+			price: sel.total,
+		});
+	}, [brand, config, activeVariant?.slug, sel.variantId, sel.total, sel.selection]);
+
 	// 3. Conditional Returns (Must come LAST)
 	if (loading) return <LoadingScreen logoUrl={themeFor(brand).logo} />;
 	if (error || !config) return <div className="cfg-root cfg-page">{t('unavailable')}</div>;
@@ -849,7 +867,7 @@ function CustomizerApp({
 					primaryBlockedHint={blockedHint}
 					onPrimaryBlockedClick={() => currentStepMissing[0] && scrollToGroup(currentStepMissing[0])}
 					onPrevious={sectionIndex > 0 ? goPrev : undefined}
-					{...(section === 'summary' ? { onAddToCart: () => {} } : { onNext: goNext })}
+					{...(section === 'summary' ? { onAddToCart: () => {}, leaseHref } : { onNext: goNext })}
 				/>
 			</div>
 

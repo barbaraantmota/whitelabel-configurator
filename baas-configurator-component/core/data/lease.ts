@@ -25,3 +25,52 @@ export function monthlyLease(price: number): number {
 	const index = p <= LEASE_CAP_MIN ? 0 : Math.min(maxIndex, Math.ceil((p - LEASE_CAP_MIN) / LEASE_CAP_STEP));
 	return MONTHLY_CENTS[index] / 100;
 }
+
+const SKU_ALPHABET = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
+
+function randomSkuSuffix(length = 6): string {
+	const bytes = new Uint8Array(length);
+	crypto.getRandomValues(bytes);
+	let out = '';
+	for (let i = 0; i < length; i++) out += SKU_ALPHABET[bytes[i]! % SKU_ALPHABET.length];
+	return out;
+}
+
+function slugPart(value: string): string {
+	return String(value || '')
+		.toLowerCase()
+		.normalize('NFKD')
+		.replace(/[^a-z0-9]+/g, '-')
+		.replace(/^-+|-+$/g, '');
+}
+
+/** `shimano-dura-ace-r9270-di2` → `duraace` */
+function groupsetToken(slugOrLabel: string): string {
+	let s = slugPart(slugOrLabel);
+	s = s.replace(/^(shimano|sram)-/, '');
+	s = s.replace(/-r\d+.*$/, '');
+	s = s.replace(/-axs.*$/, '');
+	s = s.replace(/-e\d+.*$/, '');
+	s = s.replace(/-with-.*$/, '');
+	s = s.replace(/-met-.*$/, '');
+	return s.replace(/-/g, '');
+}
+
+export function leaseOmschrijving(opts: { brand: string; model: string; groupset?: string }): string {
+	const brand = slugPart(opts.brand).replace(/-/g, '') || 'baas';
+	const model = slugPart(opts.model) || 'novel-aero';
+	const groupset = groupsetToken(opts.groupset || '');
+	return [brand, model, groupset].filter(Boolean).join('-');
+}
+
+/** `/lease?code=BAAS-NOVEL-AERO-K7M3P2&omschrijving=baas-novel-aero-duraace&inkoopprijs=4999` */
+export function buildLeaseHref(opts: { brand: string; variantId: string; groupset?: string; price: number; path?: string }): string {
+	const model = slugPart(opts.variantId) || 'novel-aero';
+	const omschrijving = leaseOmschrijving({ brand: opts.brand, model, groupset: opts.groupset });
+	const params = new URLSearchParams({
+		code: `BAAS-${model.toUpperCase()}-${randomSkuSuffix()}`,
+		omschrijving,
+		inkoopprijs: String(Number(opts.price) || 0),
+	});
+	return `${opts.path || '/lease'}?${params.toString()}`;
+}

@@ -1,7 +1,7 @@
 import React from 'react';
 
 export interface ButtonProps {
-	children: React.ReactNode;
+	children?: React.ReactNode;
 	variant?: 'primary' | 'secondary';
 	kind?: 'button' | 'link';
 	iconLeft?: boolean | React.ReactNode;
@@ -17,6 +17,8 @@ export interface ButtonProps {
 	ariaControls?: string;
 	/** Native tooltip text (e.g. blocked-state hint). */
 	title?: string;
+	/** Accessible name when the visible label is hidden (icon-only). */
+	ariaLabel?: string;
 	/** Visually/semantically disabled but still interactive (hover + click). */
 	ariaDisabled?: boolean;
 	className?: string;
@@ -59,6 +61,7 @@ export default function Button({
 	ariaControls,
 	title,
 	ariaDisabled,
+	ariaLabel,
 	className = '',
 }: ButtonProps) {
 	const classes = [
@@ -76,7 +79,7 @@ export default function Button({
 	const content = (
 		<>
 			{renderIcon(iconLeft, 'left')}
-			<span className="cfg-btn__label">{children}</span>
+			{children != null && children !== '' && <span className="cfg-btn__label">{children}</span>}
 			{renderIcon(iconRight, 'right')}
 		</>
 	);
@@ -92,6 +95,7 @@ export default function Button({
 				aria-expanded={ariaExpanded}
 				aria-controls={ariaControls}
 				aria-disabled={ariaDisabled || undefined}
+				aria-label={ariaLabel}
 				title={title}
 			>
 				{content}
@@ -104,6 +108,7 @@ export default function Button({
 			type={type}
 			className={classes}
 			aria-disabled={ariaDisabled || undefined}
+			aria-label={ariaLabel}
 			title={title}
 			onClick={onClick}
 			disabled={disabled}

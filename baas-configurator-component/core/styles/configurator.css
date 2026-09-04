@@ -603,10 +603,6 @@ button.cfg-optgroup__help-link,
 	--cfg-preview-tooltip-top: 57%;
 	--cfg-preview-tooltip-left: 30%;
 }
-.cfg-preview__tooltip--brakes {
-	--cfg-preview-tooltip-top: 57%;
-	--cfg-preview-tooltip-left: 70%;
-}
 .cfg-preview__tooltip--pedals {
 	--cfg-preview-tooltip-top: 57%;
 	--cfg-preview-tooltip-left: 55%;
@@ -836,6 +832,12 @@ button.cfg-optgroup__help-link,
 	justify-content: center;
 	gap: var(--cfg-space-6);
 	flex-shrink: 0;
+}
+
+.cfg-checkoutnav__actions > .cfg-btn--link.cfg-btn--icon-left {
+	padding: 8px;
+	min-width: 40px;
+	min-height: 40px;
 }
 
 .cfg-checkoutnav__previous {

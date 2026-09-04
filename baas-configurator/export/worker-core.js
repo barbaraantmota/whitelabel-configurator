@@ -135,10 +135,7 @@ async function buildConfig(PROJECT, env) {
 	const preferredOrder = PROJECT.globals?.variants?.order ||
 		PROJECT.variants?.order || ['novel-aero', 'novel-gravel', 'novel-aero-frameset', 'novel-gravel-frameset'];
 	const allVariantKeys = Array.from(
-		new Set([
-			...preferredOrder,
-			...buildTypeItems.map((v) => v.fieldData?.slug || v.slug).filter(Boolean),
-		]),
+		new Set([...preferredOrder, ...buildTypeItems.map((v) => v.fieldData?.slug || v.slug).filter(Boolean)]),
 	);
 
 	// 3. Fetch Layouts / Default Settings
@@ -146,13 +143,11 @@ async function buildConfig(PROJECT, env) {
 	const layoutFieldSlug = PROJECT.layouts.layoutField || 'layout';
 	await resolveFieldSlug(PROJECT.layouts.collectionId, layoutFieldSlug, token, collectionFieldsCache);
 	const layoutChoiceMap = optionChoiceMap(collectionFieldsCache.get(PROJECT.layouts.collectionId), layoutFieldSlug);
-	const layoutOf = (fields) =>
-		normalizeLayout(fields[layoutFieldSlug] ?? fields.layout ?? fields.Layout, layoutChoiceMap);
+	const layoutOf = (fields) => normalizeLayout(fields[layoutFieldSlug] ?? fields.layout ?? fields.Layout, layoutChoiceMap);
 	const sectionFieldSlug = PROJECT.layouts.sectionField || 'section';
 	await resolveFieldSlug(PROJECT.layouts.collectionId, sectionFieldSlug, token, collectionFieldsCache);
 	const sectionChoiceMap = optionChoiceMap(collectionFieldsCache.get(PROJECT.layouts.collectionId), sectionFieldSlug);
-	const sectionOf = (fields) =>
-		normalizeSection(fields[sectionFieldSlug] ?? fields.section ?? fields.Section, sectionChoiceMap);
+	const sectionOf = (fields) => normalizeSection(fields[sectionFieldSlug] ?? fields.section ?? fields.Section, sectionChoiceMap);
 
 	const makeFamiliesGroup = (layoutFields = {}) => {
 		const familyOptions = modeItems
@@ -272,33 +267,18 @@ async function buildConfig(PROJECT, env) {
 		const alwaysAvailable = !schema.fields.availableOn;
 		const availableOnSlug = alwaysAvailable
 			? ''
-			: await resolveFieldSlug(
-					targetCollectionId,
-					schema.fields.availableOn || 'available-on',
-					token,
-					collectionFieldsCache,
-				);
+			: await resolveFieldSlug(targetCollectionId, schema.fields.availableOn || 'available-on', token, collectionFieldsCache);
 		const outOfStockSlug = await resolveFieldSlug(
 			targetCollectionId,
 			schema.fields.outOfStockOn || 'out-of-stock-on',
 			token,
 			collectionFieldsCache,
 		);
-		const overlayImageSlug = await resolveFieldSlug(
-			targetCollectionId,
-			schema.fields.image || 'image',
-			token,
-			collectionFieldsCache,
-		);
+		const overlayImageSlug = await resolveFieldSlug(targetCollectionId, schema.fields.image || 'image', token, collectionFieldsCache);
 		const overlayImage2Slug = schema.fields.image2
 			? await resolveFieldSlug(targetCollectionId, schema.fields.image2, token, collectionFieldsCache)
 			: '';
-		const mandatorySlug = await resolveFieldSlug(
-			targetCollectionId,
-			schema.fields.mandatory || 'mandatory',
-			token,
-			collectionFieldsCache,
-		);
+		const mandatorySlug = await resolveFieldSlug(targetCollectionId, schema.fields.mandatory || 'mandatory', token, collectionFieldsCache);
 		const categorySlug = schema.fields.category
 			? await resolveFieldSlug(targetCollectionId, schema.fields.category, token, collectionFieldsCache)
 			: '';
@@ -331,13 +311,10 @@ async function buildConfig(PROJECT, env) {
 			}
 
 			const categoryRef = asRefIds(
-				readRefField(itemFields, categorySlug) ??
-					readRefField(itemFields, 'category') ??
-					readRefField(itemFields, 'color-category'),
+				readRefField(itemFields, categorySlug) ?? readRefField(itemFields, 'category') ?? readRefField(itemFields, 'color-category'),
 			)[0];
 			const colorCat =
-				(categoryRef && (colorCategoryById[categoryRef] || colorCategoryById[String(categoryRef).toLowerCase()])) ||
-				undefined;
+				(categoryRef && (colorCategoryById[categoryRef] || colorCategoryById[String(categoryRef).toLowerCase()])) || undefined;
 
 			for (const key of bucketKeys) {
 				if (!options[key]) options[key] = [];
@@ -530,16 +507,16 @@ async function resolveFieldSlug(collectionId, wantedSlug, token, cache) {
 const LAYOUT_MAP = {
 	'1 per row': 'rows',
 	'1-per-row': 'rows',
-	'1': 'rows',
+	1: 'rows',
 	row: 'rows',
 	rows: 'rows',
 	'2 per row': 'grid-2',
 	'2-per-row': 'grid-2',
-	'2': 'grid-2',
+	2: 'grid-2',
 	'grid-2': 'grid-2',
 	'3 per row': 'grid-3',
 	'3-per-row': 'grid-3',
-	'3': 'grid-3',
+	3: 'grid-3',
 	'grid-3': 'grid-3',
 	'max per row': 'max',
 	'max-per-row': 'max',
@@ -553,7 +530,9 @@ function optionChoiceMap(fields, slug) {
 	const map = {};
 	for (const o of options) {
 		if (!o) continue;
-		const name = String(o.name || o.label || '').toLowerCase().trim();
+		const name = String(o.name || o.label || '')
+			.toLowerCase()
+			.trim();
 		if (o.id) map[o.id] = name;
 		if (o.slug) map[o.slug] = name;
 		if (name) map[name] = name;
@@ -590,20 +569,10 @@ function normalizeSection(raw, choiceMap) {
 	) {
 		return 'step-1';
 	}
-	if (
-		compact === 'step-2' ||
-		compact === 'step2' ||
-		compact.includes('onderdelen') ||
-		key.toLowerCase().includes('4b1a31a0')
-	) {
+	if (compact === 'step-2' || compact === 'step2' || compact.includes('onderdelen') || key.toLowerCase().includes('4b1a31a0')) {
 		return 'step-2';
 	}
-	if (
-		compact === 'step-3' ||
-		compact === 'step3' ||
-		compact.includes('accessoires') ||
-		key.toLowerCase().includes('7e43bbdf')
-	) {
+	if (compact === 'step-3' || compact === 'step3' || compact.includes('accessoires') || key.toLowerCase().includes('7e43bbdf')) {
 		return 'step-3';
 	}
 	return 'step-1';
