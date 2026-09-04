@@ -830,7 +830,7 @@ button.cfg-optgroup__help-link,
 	display: flex;
 	align-items: center;
 	justify-content: center;
-	gap: var(--cfg-space-6);
+	gap: var(--cfg-space-3);
 	flex-shrink: 0;
 }
 
@@ -838,6 +838,11 @@ button.cfg-optgroup__help-link,
 	padding: 8px;
 	min-width: 40px;
 	min-height: 40px;
+}
+
+.cfg-checkoutnav__lease-btn.cfg-btn--primary.cfg-btn--button {
+	color: var(--cfg-c-ink);
+	background: var(--cfg-accent);
 }
 
 .cfg-checkoutnav__previous {

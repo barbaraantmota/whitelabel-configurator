@@ -118,6 +118,16 @@ export default function CheckoutNav({
 					{onPrevious && (
 						<Button variant="secondary" kind="link" iconLeft ariaLabel={t('previous')} title={t('previous')} onClick={onPrevious} />
 					)}
+					{(onLease || leaseHref) &&
+						(primaryDisabled && onPrimaryBlockedClick ? (
+							<Button className="cfg-checkoutnav__lease-btn" ariaDisabled title={primaryBlockedHint} onClick={onPrimaryBlockedClick}>
+								{lease}
+							</Button>
+						) : (
+							<Button className="cfg-checkoutnav__lease-btn" href={leaseHref} onClick={onLease} disabled={primaryDisabled}>
+								{lease}
+							</Button>
+						))}
 					{onAddToCart &&
 						(primaryDisabled && onPrimaryBlockedClick ? (
 							<Button ariaDisabled title={primaryBlockedHint} onClick={onPrimaryBlockedClick}>
@@ -126,16 +136,6 @@ export default function CheckoutNav({
 						) : (
 							<Button onClick={onAddToCart} disabled={primaryDisabled}>
 								{buy}
-							</Button>
-						))}
-					{(onLease || leaseHref) &&
-						(primaryDisabled && onPrimaryBlockedClick ? (
-							<Button ariaDisabled title={primaryBlockedHint} onClick={onPrimaryBlockedClick}>
-								{lease}
-							</Button>
-						) : (
-							<Button href={leaseHref} onClick={onLease} disabled={primaryDisabled}>
-								{lease}
 							</Button>
 						))}
 
