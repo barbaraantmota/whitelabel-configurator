@@ -2,7 +2,8 @@ import React, { useState } from 'react';
 import Button from './Button';
 import Modal from './Modal';
 import { TableCell, TableRow } from './TableCell';
-import { useT } from '../../i18n';
+import { useLocale, useT } from '../../i18n';
+import { monthlyLease } from '../lease';
 
 export interface CheckoutNavProps {
 	price: number;
@@ -24,7 +25,15 @@ export interface CheckoutNavProps {
 }
 
 const defaultFormatPrice = (price: number): string => `€${new Intl.NumberFormat('nl-NL', { maximumFractionDigits: 0 }).format(price)}`;
-const LEASE_MONTHS = 48;
+
+function formatMonthly(amount: number, locale: string): string {
+	return new Intl.NumberFormat(locale, {
+		style: 'currency',
+		currency: 'EUR',
+		minimumFractionDigits: 2,
+		maximumFractionDigits: 2,
+	}).format(amount);
+}
 
 function ChevronDown() {
 	return (
@@ -50,10 +59,11 @@ export default function CheckoutNav({
 	className = '',
 }: CheckoutNavProps) {
 	const t = useT();
+	const locale = useLocale();
 	const [leaseOpen, setLeaseOpen] = useState(false);
 	const totalLabel = formatPrice(price);
-	const monthly = Math.round((Number(price) || 0) / LEASE_MONTHS);
-	const monthlyLabel = `${formatPrice(monthly)} ${t('perMonth')}`;
+	const monthly = monthlyLease(price);
+	const monthlyLabel = `${formatMonthly(monthly, locale)} ${t('perMonth')}`;
 	const prev = previousLabel ?? t('previous');
 	const next = nextLabel ?? t('next');
 	const addToCart = addToCartLabel ?? t('buyOrLease');

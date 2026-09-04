@@ -33,6 +33,8 @@ export interface OptionData {
 	imageAlt?: string;
 	innerImage?: string;
 	color?: string;
+	/** Second swatch colour — diagonal 50/50 split on ColorSwatch when set. */
+	color2?: string;
 	/** Optional accent badge, e.g. "Best seller". */
 	badge?: string;
 	/** Muted tag chips from the CMS Tags collection, e.g. ["Ideal for beginners"]. */

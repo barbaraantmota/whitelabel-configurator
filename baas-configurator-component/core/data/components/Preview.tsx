@@ -4,7 +4,8 @@ import { useT } from '../../i18n';
 /**
  * Preview — product preview with direction-aware sticky-stack transitions.
  *
- *  - Same transitionKey, new image → instant swap (no animation).
+ *  - Same transitionKey, new image → hold the previous stack until the next
+ *    images are decoded, then instant swap (no empty-layer flash).
  *  - Key change, FORWARD (index increased — scrolling down): new image
  *    slides up from below and stacks over the old one.
  *  - Key change, BACKWARD (index decreased — scrolling up): the old image
@@ -33,6 +34,41 @@ interface Slide {
 	full: boolean;
 }
 
+const LOAD_TIMEOUT_MS = 8000;
+
+function waitForImage(url: string): Promise<void> {
+	return new Promise((resolve) => {
+		const img = new Image();
+		let settled = false;
+		const done = () => {
+			if (settled) return;
+			settled = true;
+			resolve();
+		};
+		const finish = () => {
+			if (typeof img.decode === 'function') {
+				img.decode().then(done, done);
+			} else {
+				done();
+			}
+		};
+		img.onload = finish;
+		img.onerror = done;
+		img.src = url;
+		if (img.complete) finish();
+	});
+}
+
+function waitForImages(urls: string[]): Promise<void> {
+	if (urls.length === 0) return Promise.resolve();
+	return Promise.race([
+		Promise.all(urls.map(waitForImage)).then(() => undefined),
+		new Promise<void>((resolve) => {
+			window.setTimeout(resolve, LOAD_TIMEOUT_MS);
+		}),
+	]);
+}
+
 export default function Preview({
 	images,
 	transitionKey = 'default',
@@ -55,22 +91,47 @@ export default function Preview({
 	const [leaving, setLeaving] = useState<Slide | null>(null);
 	const [direction, setDirection] = useState<'forward' | 'backward'>('forward');
 	const timer = useRef<number | undefined>(undefined);
+	const displayedRef = useRef(current);
+	const loadGen = useRef(0);
+	displayedRef.current = current;
 
 	useEffect(() => {
-		setCurrent((cur) => {
-			if (transitionKey === cur.key) {
-				if (images.join('|') === cur.images.join('|')) return cur;
-				return { ...cur, images, full: fullWidth }; // instant swap within the same source
-			}
-			if (images.join('|') !== cur.images.join('|')) {
-				setDirection(transitionIndex >= cur.index ? 'forward' : 'backward');
-				setLeaving(cur);
+		const gen = ++loadGen.current;
+		let cancelled = false;
+
+		const commit = () => {
+			if (cancelled || gen !== loadGen.current) return;
+			setCurrent((cur) => {
+				if (transitionKey === cur.key) {
+					if (images.join('|') === cur.images.join('|')) return cur;
+					return { ...cur, images, full: fullWidth };
+				}
+				if (images.join('|') !== cur.images.join('|')) {
+					setDirection(transitionIndex >= cur.index ? 'forward' : 'backward');
+					setLeaving(cur);
+					window.clearTimeout(timer.current);
+					timer.current = window.setTimeout(() => setLeaving(null), duration);
+				}
+				return { key: transitionKey, index: transitionIndex, images, full: fullWidth };
+			});
+		};
+
+		const displayed = displayedRef.current;
+		const hold = displayed.images.length > 0 && images.join('|') !== displayed.images.join('|');
+
+		if (!hold) {
+			commit();
+			return () => {
+				cancelled = true;
 				window.clearTimeout(timer.current);
-				timer.current = window.setTimeout(() => setLeaving(null), duration);
-			}
-			return { key: transitionKey, index: transitionIndex, images, full: fullWidth };
-		});
-		return () => window.clearTimeout(timer.current);
+			};
+		}
+
+		waitForImages(images).then(commit);
+		return () => {
+			cancelled = true;
+			window.clearTimeout(timer.current);
+		};
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, [transitionKey, transitionIndex, fullWidth, images.join('|')]);
 

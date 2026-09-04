@@ -269,12 +269,15 @@ async function buildConfig(PROJECT, env) {
 
 		const items = await listAll(targetCollectionId, token);
 		const options = Object.fromEntries(allVariantKeys.map((id) => [id, []]));
-		const availableOnSlug = await resolveFieldSlug(
-			targetCollectionId,
-			schema.fields.availableOn || 'available-on',
-			token,
-			collectionFieldsCache,
-		);
+		const alwaysAvailable = !schema.fields.availableOn;
+		const availableOnSlug = alwaysAvailable
+			? ''
+			: await resolveFieldSlug(
+					targetCollectionId,
+					schema.fields.availableOn || 'available-on',
+					token,
+					collectionFieldsCache,
+				);
 		const outOfStockSlug = await resolveFieldSlug(
 			targetCollectionId,
 			schema.fields.outOfStockOn || 'out-of-stock-on',
@@ -287,6 +290,9 @@ async function buildConfig(PROJECT, env) {
 			token,
 			collectionFieldsCache,
 		);
+		const overlayImage2Slug = schema.fields.image2
+			? await resolveFieldSlug(targetCollectionId, schema.fields.image2, token, collectionFieldsCache)
+			: '';
 		const mandatorySlug = await resolveFieldSlug(
 			targetCollectionId,
 			schema.fields.mandatory || 'mandatory',
@@ -298,7 +304,7 @@ async function buildConfig(PROJECT, env) {
 			: '';
 		const schemaForRender = {
 			...schema,
-			fields: { ...schema.fields, image: overlayImageSlug },
+			fields: { ...schema.fields, image: overlayImageSlug, ...(overlayImage2Slug ? { image2: overlayImage2Slug } : {}) },
 		};
 
 		for (const item of items) {
@@ -308,13 +314,17 @@ async function buildConfig(PROJECT, env) {
 			const rawAvailableOnIds = asRefIds(rawAvailableOn);
 			const outOfStockOnRefs = resolveOutOfStockVariants(readRefField(itemFields, outOfStockSlug), itemToVariant, allVariantKeys);
 
+			// No available-on field on the collection (e.g. Tubes) → every bike.
 			// Empty available-on = shown nowhere.
 			// Refs that map to Build Types / essential SKUs → bucket by those bikes.
 			// Refs that don't (e.g. Logo Colours → frame colour items) stay on
 			// foundation keys only; the UI unions them for parent filters.
 			let bucketKeys = availableOnBuildTypes;
 			let availableOnRefs = availableOnBuildTypes;
-			if (availableOnBuildTypes.length === 0 && rawAvailableOnIds.length > 0) {
+			if (alwaysAvailable) {
+				bucketKeys = allVariantKeys;
+				availableOnRefs = [];
+			} else if (availableOnBuildTypes.length === 0 && rawAvailableOnIds.length > 0) {
 				bucketKeys = preferredOrder.filter((k) => allVariantKeys.includes(k));
 				if (bucketKeys.length === 0) bucketKeys = allVariantKeys.slice(0, 1);
 				availableOnRefs = rawAvailableOnIds;
@@ -338,7 +348,8 @@ async function buildConfig(PROJECT, env) {
 					price: readPrice(itemFields, [schema.fields.price, 'price-delta', 'price']),
 					sublabel: firstText(itemFields, ['spec', schema.fields.sublabel, 'spec-2', 'specs', 'description']),
 					innerImage: firstImage(itemFields, ['inner-image', 'inner-image-2']),
-					swatch: schema.fields.swatch ? itemFields[schema.fields.swatch] : undefined,
+					swatch: schema.fields.swatch ? swatchHex(itemFields[schema.fields.swatch]) : undefined,
+					swatch2: schema.fields.swatch2 ? swatchHex(itemFields[schema.fields.swatch2]) : undefined,
 					value1: firstText(itemFields, [schema.fields.value1, 'value-1']),
 					value2: firstText(itemFields, [schema.fields.value2, 'value-2']),
 					helpText: firstText(itemFields, [schema.fields.tooltipText, 'tooltip-text']) || undefined,
@@ -664,10 +675,13 @@ function renderPayload(g, f, vid) {
 
 			if (!rawImg) {
 				const imageSlug = g.fields?.image || 'image';
-				rawImg = (imageSlug && f[imageSlug]) || f['image'] || f['image-2'];
+				rawImg = (imageSlug && f[imageSlug]) || f['image'];
+				if (!rawImg && !g.fields?.image2) rawImg = f['image-2'];
 			}
 
-			return { image: imgUrl(rawImg) };
+			const image2Slug = g.fields?.image2;
+			const image2 = image2Slug ? imgUrl(f[image2Slug] || f['image-2']) : undefined;
+			return { image: imgUrl(rawImg), ...(image2 ? { image2 } : {}) };
 		}
 		case 'part': {
 			const mapKeys = g.fields?.glbByVariant || {};
@@ -756,6 +770,7 @@ function layoutGuide(fields, PROJECT) {
 	const col1 = firstText(fields, [L.guideCol1Field, 'guide----column-1', 'guide-column-1']);
 	const col2 = firstText(fields, [L.guideCol2Field, 'guide----column-2', 'guide-column-2']);
 	const note = firstText(fields, [L.noteField, 'note', 'note-2']);
+	const linkText = firstText(fields, [L.linkTextField, 'link-text']);
 	const rawGuide = fields[L.guideField || 'guide'] ?? fields.guide;
 	const rawSelectedByDefault =
 		fields[L.selectedByDefaultField || 'selected-by-default'] ??
@@ -770,6 +785,7 @@ function layoutGuide(fields, PROJECT) {
 		guideColumn1: col1 || undefined,
 		guideColumn2: col2 || undefined,
 		note: note || undefined,
+		linkText: linkText || undefined,
 		selectedByDefault: isSwitchOn(rawSelectedByDefault),
 	};
 }
@@ -812,7 +828,12 @@ function linkOrImg(v) {
 }
 
 function colorHex(v) {
-	return typeof v === 'string' ? v : v?.hex || '';
+	return typeof v === 'string' ? v : v?.hex || v?.value || '';
+}
+
+function swatchHex(v) {
+	const hex = colorHex(v);
+	return hex || undefined;
 }
 
 async function api(path, token) {

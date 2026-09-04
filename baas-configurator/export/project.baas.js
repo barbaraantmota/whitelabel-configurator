@@ -16,6 +16,7 @@ export const BAAS = {
 		guideCol1Field: 'guide----column-1',
 		guideCol2Field: 'guide----column-2',
 		noteField: 'note',
+		linkTextField: 'link-text',
 		selectedByDefaultField: 'selected-by-default',
 	},
 
@@ -80,6 +81,7 @@ export const BAAS = {
 				availableOn: 'available-on',
 				outOfStockOn: 'out-of-stock-on',
 				swatch: 'swatch',
+				swatch2: 'swatch-2',
 				category: 'category',
 				sublabel: 'spec',
 				innerImage: 'inner-image',
@@ -109,6 +111,7 @@ export const BAAS = {
 				sublabel: 'spec',
 				innerImage: 'inner-image',
 				mandatory: 'mandatory',
+				image: 'image',
 			},
 		},
 		'6a4ce0cf290fee5e5475a922': {
@@ -143,6 +146,7 @@ export const BAAS = {
 				price: 'price-delta',
 				availableOn: 'available-on',
 				sublabel: 'spec',
+				image: 'image-2',
 			},
 		},
 		'6a8572b36eeac903383d01b2': {
@@ -167,6 +171,14 @@ export const BAAS = {
 				tags: 'tags',
 				sublabel: 'spec',
 				innerImage: 'inner-image',
+			},
+		},
+		'6a96cad21318a121e56d00d2': {
+			id: 'tubes',
+			render: 'layer',
+			fields: {
+				label: 'name',
+				sublabel: 'spec',
 			},
 		},
 		'6a675593c17bea61cca301f5': {
@@ -246,6 +258,7 @@ export const BAAS = {
 				availableOn: 'available-on',
 				outOfStockOn: 'out-of-stock-on',
 				image: 'image',
+				image2: 'image-2',
 				sublabel: 'spec',
 				innerImage: 'inner-image',
 				tags: 'tags',
@@ -274,6 +287,7 @@ export const BAAS = {
 				tags: 'tags',
 				sublabel: 'spec',
 				innerImage: 'inner-image',
+				image: 'image',
 			},
 		},
 		'6a4ce260e67e0d5578a9e24a': {
@@ -285,6 +299,7 @@ export const BAAS = {
 				availableOn: 'available-on',
 				outOfStockOn: 'out-of-stock-on',
 				image: 'image',
+				image2: 'image-2',
 				sublabel: 'spec',
 				innerImage: 'inner-image',
 			},
@@ -293,18 +308,20 @@ export const BAAS = {
 
 	preview: {
 		type: 'imageStack',
-		// Back → front. Groupsets / add-ons / saddle / logo sit on top of the frame.
 		layers: [
-			'wheels',
+			'groupsets:image2',
 			'tyres',
-			'oversized-pulley-wheel',
+			'wheels',
+			'decal-color',
 			'frame',
 			'logo-color',
-			'saddles',
-			'add-ons',
-			'pedals',
-			'configurator-bidonhouder',
+			'cockpit',
 			'groupsets',
+			'saddles',
+			'configurator-bidonhouder',
+			'pedals',
+			'oversized-pulley-wheel',
+			'add-ons',
 		],
 	},
 };

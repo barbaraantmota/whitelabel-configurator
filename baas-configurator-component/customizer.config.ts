@@ -37,6 +37,7 @@ export const hasNoDefault = (g: WorkerGroup): boolean => isRequired(g) && !g.sel
 
 export const parentOf = (g: WorkerGroup): string | undefined => {
 	const CHILD_GROUPS: Record<string, string> = {
+		tubes: 'tyres',
 		'hub-choice': 'tyres',
 		'bottle-holder-model': 'bottle-holder',
 		'logo-color': 'frame',
@@ -55,30 +56,23 @@ export const PARENT_OPTION_FILTER = ['logo-color', 'hub-selection', 'decal-color
  */
 export const PREVIEW_FULLBLEED = ['frame'];
 
-/** Back → front (lowest z-index first). */
+/** Back → front (lowest z-index first). `group:image2` uses that group's CMS image-2. */
 export const PREVIEW_LAYERS = [
-	'wheels',
+	'groupsets:image2',
 	'tyres',
-	'oversized-pulley-wheel',
+	'wheels',
+	'decal-color',
 	'frame',
 	'logo-color',
-	'saddles',
-	'add-ons',
-	'pedals',
+	'cockpit',
 	'groupsets',
+	'saddles',
+	'configurator-bidonhouder',
+	'pedals',
+	'oversized-pulley-wheel',
+	'add-ons',
 ] as const;
 
-export const PREVIEW_GROUPS = [
-	'groupsets',
-	'wheels',
-	'saddles',
-	'oversized-pulley-wheel',
-	'pedals',
-	'tyres',
-	'add-ons',
-	'logo-color',
-];
-
-/** Hotspot on the bike preview (% of the preview pane). Scales with layout — tune per breakpoint in CSS. */
+export const PREVIEW_GROUPS = ['groupsets', 'wheels', 'decal-color', 'saddles', 'oversized-pulley-wheel', 'pedals', 'tyres', 'add-ons', 'logo-color'];
 export const PREVIEW_TOOLTIP_GROUPS = ['groupsets', 'wheels', 'saddles', 'oversized-pulley-wheel', 'pedals', 'tyres'] as const;
 export type PreviewTooltipGroupId = (typeof PREVIEW_TOOLTIP_GROUPS)[number];

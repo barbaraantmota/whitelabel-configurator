@@ -741,9 +741,7 @@ function CustomizerApp({
 
 			{/* ---------- Right: Form ---------- */}
 			<div className="cfg-page__form" ref={formRef}>
-				{section === 'step-1' && (
-					<Hero title={t('heroTitle')} intro={t('heroIntro')} />
-				)}
+				{section === 'step-1' && <Hero title={t('heroTitle')} intro={t('heroIntro')} />}
 
 				<div className="cfg-page__tabs">
 					<TabBar
@@ -770,10 +768,7 @@ function CustomizerApp({
 								<ConfiguratorGroup
 									group={{
 										...g,
-										label:
-											mode === 'essentials' && (g.id === 'buildTypes' || g.id === 'build-types')
-												? t('chooseEssentialModel')
-												: g.label,
+										label: mode === 'essentials' && (g.id === 'buildTypes' || g.id === 'build-types') ? t('chooseEssentialModel') : g.label,
 										layout:
 											g.id === 'families' ||
 											g.id === 'essentials' ||
@@ -822,7 +817,7 @@ function CustomizerApp({
 										if (!helpText && !grp.guide) return undefined;
 										return {
 											helpText,
-											linkLabel: grp.guide ? t('guideLink') : undefined,
+											linkLabel: grp.guide ? grp.linkText || t('guideLink') : undefined,
 											onClick: grp.guide ? () => setGuideFor(grp.id) : undefined,
 										};
 									}}

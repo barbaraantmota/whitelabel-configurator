@@ -603,6 +603,10 @@ button.cfg-optgroup__help-link,
 	--cfg-preview-tooltip-top: 57%;
 	--cfg-preview-tooltip-left: 30%;
 }
+.cfg-preview__tooltip--brakes {
+	--cfg-preview-tooltip-top: 57%;
+	--cfg-preview-tooltip-left: 70%;
+}
 .cfg-preview__tooltip--pedals {
 	--cfg-preview-tooltip-top: 57%;
 	--cfg-preview-tooltip-left: 55%;
@@ -1475,12 +1479,23 @@ button.cfg-optgroup__help-link {
 }
 
 .cfg-swatch__dot {
+	position: relative;
 	display: block;
+	overflow: hidden;
 	width: var(--cfg-swatch-dot);
 	height: var(--cfg-swatch-dot);
 	border-radius: var(--cfg-radius-pill);
 	background: var(--swatch, #ccc);
 	box-shadow: var(--cfg-shadow-swatch);
+}
+
+/* Second CMS colour (swatch-2): lower-right half. Overlay avoids linear-gradient
+   + hsla() commas, which invalidates the whole background. */
+.cfg-swatch.is-split .cfg-swatch__dot-b {
+	position: absolute;
+	inset: 0;
+	background: var(--swatch-2);
+	clip-path: polygon(0 100%, 100% 0, 100% 100%);
 }
 
 /* Near-white colours still need a visible edge. */

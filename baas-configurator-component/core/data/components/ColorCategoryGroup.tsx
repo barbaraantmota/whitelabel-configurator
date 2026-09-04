@@ -210,6 +210,7 @@ export default function ColorCategoryGroup({
 												key={opt.id}
 												type="radio"
 												color={opt.color ?? '#ccc'}
+												color2={opt.color2}
 												name={opt.label}
 												selected={opt.id === value}
 												disabled={opt.disabled}

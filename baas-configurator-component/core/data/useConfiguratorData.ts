@@ -27,8 +27,12 @@ export interface WorkerOption {
 	label: string;
 	price?: number;
 	swatch?: string;
+	/** Second CMS colour (`swatch-2`) — split-diagonal swatch when set. */
+	swatch2?: string;
 	default?: boolean;
 	image?: string;
+	/** Extra overlay (CMS image-2), e.g. groupset parts behind the tyres. */
+	image2?: string;
 	innerImage?: string;
 	glbUrl?: string;
 	hex?: string;
@@ -104,6 +108,8 @@ export interface WorkerGroup {
 	guideColumn2?: string;
 	/** Default Settings "Note" — small copy under the guide table. */
 	note?: string;
+	/** Default Settings "Link text" — label for the guide footer link. */
+	linkText?: string;
 	/** Default Settings "Selected by default" switch — pre-selects the first in-stock option. */
 	selectedByDefault?: boolean;
 	options: Record<string, WorkerOption[]>;
@@ -319,6 +325,7 @@ export function optionsToData(opts: WorkerOption[]): OptionData[] {
 		label: o.label,
 		price: o.price,
 		color: o.swatch,
+		color2: o.swatch2 || undefined,
 		innerImage: imageUrl(o.innerImage),
 		sublabel: sublabelFor(o),
 		tags: normalizeTags(o.tags),

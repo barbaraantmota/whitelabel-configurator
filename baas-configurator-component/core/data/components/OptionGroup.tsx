@@ -148,6 +148,7 @@ export default function OptionGroup(props: OptionGroupProps) {
 							key={opt.id}
 							type={type}
 							color={opt.color ?? '#ccc'}
+							color2={opt.color2}
 							name={opt.label}
 							selected={isSelected(opt.id)}
 							disabled={opt.disabled}

@@ -41,9 +41,9 @@ export interface SelectionApi {
 	previewImages: string[];
 }
 
-function optionPreviewUrl(o: { image?: unknown } | undefined): string | undefined {
+function optionPreviewUrl(o: { image?: unknown; image2?: unknown } | undefined, field: 'image' | 'image2' = 'image'): string | undefined {
 	if (!o) return undefined;
-	const raw = o.image;
+	const raw = field === 'image2' ? o.image2 : o.image;
 	if (!raw) return undefined;
 	if (typeof raw === 'string') return raw || undefined;
 	if (typeof raw === 'object' && 'url' in raw) {
@@ -51,6 +51,11 @@ function optionPreviewUrl(o: { image?: unknown } | undefined): string | undefine
 		return typeof url === 'string' && url ? url : undefined;
 	}
 	return undefined;
+}
+
+function parsePreviewLayer(layer: string): { groupId: string; imageField: 'image' | 'image2' } {
+	if (layer.endsWith(':image2')) return { groupId: layer.slice(0, -':image2'.length), imageField: 'image2' };
+	return { groupId: layer, imageField: 'image' };
 }
 
 function findSelectedOption(opts: WorkerOption[], id: string): WorkerOption | undefined {
@@ -162,8 +167,7 @@ export function useSelection(config: WorkerConfig | null, opts: UseSelectionOpti
 					if (multi) {
 						const curArr = Array.isArray(next[g.id]) ? [...(next[g.id] as string[])] : next[g.id] ? [String(next[g.id])] : [];
 						const merged = [...new Set([...curArr, ...mandatoryIds])];
-						const same =
-							curArr.length === merged.length && curArr.every((id) => merged.includes(id));
+						const same = curArr.length === merged.length && curArr.every((id) => merged.includes(id));
 						if (!same) {
 							next[g.id] = merged;
 							changed = true;
@@ -190,7 +194,15 @@ export function useSelection(config: WorkerConfig | null, opts: UseSelectionOpti
 
 			return changed ? next : prev;
 		});
-	}, [config, variantId, selection['essentials'], selection['buildTypes'], selection['build-types'], selection['frame'], selection['wheels']]);
+	}, [
+		config,
+		variantId,
+		selection['essentials'],
+		selection['buildTypes'],
+		selection['build-types'],
+		selection['frame'],
+		selection['wheels'],
+	]);
 
 	const summaryLines: SummaryLine[] = useMemo(() => {
 		if (!config) return [];
@@ -207,9 +219,7 @@ export function useSelection(config: WorkerConfig | null, opts: UseSelectionOpti
 		const essGroup = config.groups.find((g) => g.id === 'essentials');
 		const essOpts = essGroup ? optionsForModel(essGroup, selectedBuildId || Object.keys(essGroup.options || {})[0] || '', config) : [];
 		const selectedEssId = String(selection['essentials'] || '');
-		const essItem = selectedEssId
-			? essOpts.find((o) => o.id === selectedEssId || o.slug === selectedEssId)
-			: undefined;
+		const essItem = selectedEssId ? essOpts.find((o) => o.id === selectedEssId || o.slug === selectedEssId) : undefined;
 
 		const buildGroup = config.groups.find((g) => g.id === 'buildTypes' || g.id === 'build-types');
 		const buildOpts = buildGroup ? optionsForModel(buildGroup, selectedBuildId, config) : [];
@@ -222,7 +232,13 @@ export function useSelection(config: WorkerConfig | null, opts: UseSelectionOpti
 		const labelName = String(activeBuildItem?.label || (activeBuildItem as { name?: string })?.name || fallbackModel);
 
 		const isEssentialPick = !!(essItem || (activeBuildItem as { essential?: boolean })?.essential);
-		const modelOptionId = String(essItem?.id || essItem?.slug || (activeBuildItem as { id?: string })?.id || (activeBuildItem as { slug?: string })?.slug || selectedBuildId);
+		const modelOptionId = String(
+			essItem?.id ||
+				essItem?.slug ||
+				(activeBuildItem as { id?: string })?.id ||
+				(activeBuildItem as { slug?: string })?.slug ||
+				selectedBuildId,
+		);
 		const lines: SummaryLine[] = [
 			{
 				id: 'model-base',
@@ -277,7 +293,8 @@ export function useSelection(config: WorkerConfig | null, opts: UseSelectionOpti
 			('layers' in config && config.layers ? config.layers : ((config.preview as { layers?: string[] })?.layers ?? ['frame']));
 		const layers = (Array.isArray(rawLayers) ? rawLayers : ['frame']) as string[];
 
-		return layers.flatMap((groupId: string) => {
+		return layers.flatMap((layer: string) => {
+			const { groupId, imageField } = parsePreviewLayer(layer);
 			const g = config.groups.find((x) => x.id === groupId);
 			if (!g) return [];
 
@@ -285,8 +302,8 @@ export function useSelection(config: WorkerConfig | null, opts: UseSelectionOpti
 			const selectedId = selection[groupId];
 			const ids = Array.isArray(selectedId) ? selectedId : selectedId ? [String(selectedId)] : [];
 			if (ids.length === 0) {
-				if (groupId === 'frame') {
-					const url = optionPreviewUrl(optsForBuild[0]);
+				if (groupId === 'frame' && imageField === 'image') {
+					const url = optionPreviewUrl(optsForBuild[0], imageField);
 					return url ? [url] : [];
 				}
 				return [];
@@ -295,7 +312,7 @@ export function useSelection(config: WorkerConfig | null, opts: UseSelectionOpti
 			return ids.flatMap((id) => {
 				const selectedOpt =
 					findSelectedOption(optsForBuild, id) || findSelectedOption(anyGroupOptions(g), id);
-				const url = optionPreviewUrl(selectedOpt);
+				const url = optionPreviewUrl(selectedOpt, imageField);
 				return url ? [url] : [];
 			});
 		});
