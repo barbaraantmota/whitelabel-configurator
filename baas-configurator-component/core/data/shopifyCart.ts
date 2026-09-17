@@ -149,6 +149,7 @@ export type AddToConfigCartResult = {
 /** Fixed prepayment until they switch to a percentage. */
 export const PREPAYMENT_TYPE = 'amount' as const;
 export const PREPAYMENT_AMOUNT = 500;
+
 export async function addToConfigCart(
 	variantId: string | number,
 	variantComponents: CartComponent[],
@@ -177,8 +178,8 @@ export async function addToConfigCart(
 				placeholder_variant_id: String(variantId || '').replace(/\s+/g, ''),
 				components: variantComponents,
 				quantity: Math.max(1, Number(quantity) || 1),
-				amount_type: type,
-				amount: prepayment,
+				deposit_type: type,
+				deposit_value: prepayment,
 			}),
 		});
 		const data = (await res.json().catch(() => null)) as {
@@ -210,16 +211,4 @@ export async function addToConfigCart(
 export async function addConfigurationToCart(opts: { variantId: string; qty?: number; lines: SummaryLine[] }): Promise<string | null> {
 	const result = await addToConfigCart(opts.variantId, cartComponentsFromSummary(opts.lines), PREPAYMENT_TYPE, PREPAYMENT_AMOUNT, opts.qty);
 	return result.checkoutUrl;
-}
-
-if (typeof window !== 'undefined') {
-	const w = window as StorefrontWindow;
-	if (typeof w.addToConfigCart !== 'function') {
-		w.addToConfigCart = (
-			variantId: string | number,
-			variantComponents: CartComponent[],
-			amountType?: 'amount' | 'percentage',
-			amount?: number,
-		) => addToConfigCart(variantId, variantComponents, amountType, amount).then((r) => r.checkoutUrl);
-	}
 }

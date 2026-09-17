@@ -608,7 +608,20 @@ function CustomizerApp({
 		if (typeof window === 'undefined') return;
 		const variantId = shopifyVariantForModel(shopifyModelKey, sel.variantId, shopifyVariantId);
 		const components = cartComponentsFromSummary(sel.summaryLines);
-		void addToConfigCart(variantId, components, PREPAYMENT_TYPE, PREPAYMENT_AMOUNT, qty)
+		const scAdd = (window as Window & { addToConfigCart?: (...args: unknown[]) => unknown }).addToConfigCart;
+		const add = (): Promise<{ ok: boolean; checkoutUrl: string | null; error?: string; status?: number; message?: string }> => {
+			if (typeof scAdd === 'function') {
+				return Promise.resolve(scAdd(variantId, components, PREPAYMENT_TYPE, PREPAYMENT_AMOUNT)).then((data) => {
+					const payload = data && typeof data === 'object' ? (data as { checkout_url?: string; checkoutUrl?: string; url?: string }) : null;
+					const checkoutUrl =
+						(typeof data === 'string' && /^https?:/i.test(data) ? data : String(payload?.checkout_url || payload?.checkoutUrl || payload?.url || '').trim()) ||
+						null;
+					return { ok: true, checkoutUrl };
+				});
+			}
+			return addToConfigCart(variantId, components, PREPAYMENT_TYPE, PREPAYMENT_AMOUNT, qty);
+		};
+		void add()
 			.then((result) => {
 				if (result.checkoutUrl) {
 					window.location.assign(result.checkoutUrl);
