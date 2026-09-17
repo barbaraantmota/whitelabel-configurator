@@ -14,6 +14,7 @@ export interface CheckoutNavProps {
 	onNext?: () => void;
 	nextLabel?: string;
 	onAddToCart?: () => void;
+	addToCartHref?: string;
 	addToCartLabel?: string;
 	/** Lease CTA — shown next to Buy on the summary step. */
 	onLease?: () => void;
@@ -55,6 +56,7 @@ export default function CheckoutNav({
 	onNext,
 	nextLabel,
 	onAddToCart,
+	addToCartHref,
 	addToCartLabel,
 	onLease,
 	leaseHref,
@@ -124,17 +126,36 @@ export default function CheckoutNav({
 								{lease}
 							</Button>
 						) : (
-							<Button className="cfg-checkoutnav__lease-btn" href={leaseHref} onClick={onLease} disabled={primaryDisabled}>
+							<Button
+								className="cfg-checkoutnav__lease-btn"
+								href={leaseHref}
+								onClick={(event) => {
+									if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+									event.preventDefault();
+									if (onLease) onLease();
+									else if (leaseHref && typeof window !== 'undefined') window.location.assign(leaseHref);
+								}}
+								disabled={primaryDisabled}
+							>
 								{lease}
 							</Button>
 						))}
-					{onAddToCart &&
+					{(onAddToCart || addToCartHref) &&
 						(primaryDisabled && onPrimaryBlockedClick ? (
 							<Button ariaDisabled title={primaryBlockedHint} onClick={onPrimaryBlockedClick}>
 								{buy}
 							</Button>
 						) : (
-							<Button onClick={onAddToCart} disabled={primaryDisabled}>
+							<Button
+								href={addToCartHref}
+								onClick={(event) => {
+									if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+									if (!onAddToCart) return;
+									event.preventDefault();
+									onAddToCart();
+								}}
+								disabled={primaryDisabled}
+							>
 								{buy}
 							</Button>
 						))}

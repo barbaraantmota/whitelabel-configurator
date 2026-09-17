@@ -2,7 +2,7 @@ import React, { useMemo } from 'react';
 import Badge from './Badge';
 import ColorSwatch from './ColorSwatch';
 import type { OptionData } from './Option';
-import { compareOptions } from '../useConfiguratorData';
+import { compareOptions, optionDisplayName } from '../useConfiguratorData';
 import { useT } from '../../i18n';
 
 /**
@@ -181,7 +181,7 @@ export default function ColorCategoryGroup({
 								</span>
 								{expanded && selectedInBucket ? (
 									<span className="cfg-cat__meta">
-										<span className="cfg-cat__color-name">{selectedInBucket.label}</span>
+										<span className="cfg-cat__color-name">{optionDisplayName(selectedInBucket)}</span>
 										{expandedBadge ? (
 											<Badge type="price" className="cfg-option__price">
 												{expandedBadge}
@@ -211,7 +211,7 @@ export default function ColorCategoryGroup({
 												type="radio"
 												color={opt.color ?? '#ccc'}
 												color2={opt.color2}
-												name={opt.label}
+												name={optionDisplayName(opt)}
 												selected={opt.id === value}
 												disabled={opt.disabled}
 												locked={!!opt.mandatory}

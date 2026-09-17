@@ -7,9 +7,10 @@ import {
 	canonicalModelId,
 	optionsForModel,
 	anyGroupOptions,
+	optionDisplayName,
 } from './useConfiguratorData';
 import { parseShareParams, modeFromSearch } from './shareUrl';
-import { parentOf, PARENT_OPTION_FILTER } from '../../customizer.config';
+import { parentOf, PARENT_OPTION_FILTER, FALLBACK_FIRST_OPTION } from '../../customizer.config';
 import type { SummaryLine } from './components/SummaryTable';
 
 export interface UseSelectionOptions {
@@ -128,9 +129,9 @@ export function useSelection(config: WorkerConfig | null, opts: UseSelectionOpti
 				if (g.id === 'families' || g.id === 'buildTypes' || g.id === 'build-types' || g.id === 'essentials') continue;
 
 				const validForBuild = optionsForModel(g, activeBuild, config);
-				let selectable = validForBuild.filter((o) => !o.outOfStock);
 				const selectedId = next[g.id];
 				const multi = isMultiFn(g);
+				let selectable = validForBuild.filter((o) => !o.outOfStock);
 
 				if (PARENT_OPTION_FILTER.includes(g.id)) {
 					const parentId = parentOf(g);
@@ -143,7 +144,8 @@ export function useSelection(config: WorkerConfig | null, opts: UseSelectionOpti
 						}
 						continue;
 					}
-					selectable = selectable.filter(
+					const pool = anyGroupOptions(g).filter((o) => !o.outOfStock);
+					selectable = pool.filter(
 						(o) => Array.isArray(o.availableOnRefs) && o.availableOnRefs.some((ref) => String(ref) === parentOptionId),
 					);
 				}
@@ -182,7 +184,8 @@ export function useSelection(config: WorkerConfig | null, opts: UseSelectionOpti
 				const empty = cur == null || (Array.isArray(cur) && cur.length === 0);
 				const forceSingle = !!(g.required && selectable.length === 1);
 				const pickFirst = !!(g.selectedByDefault && selectable.length > 0);
-				if ((forceSingle || pickFirst) && (empty || forceSingle) && mandatoryIds.length === 0) {
+				const alwaysFirst = FALLBACK_FIRST_OPTION.includes(g.id) && selectable.length > 0;
+				if ((forceSingle || pickFirst || alwaysFirst) && (empty || forceSingle) && mandatoryIds.length === 0) {
 					const firstId = selectable[0].id;
 					const nextVal = multi ? [firstId] : firstId;
 					if (JSON.stringify(cur) !== JSON.stringify(nextVal)) {
@@ -202,6 +205,7 @@ export function useSelection(config: WorkerConfig | null, opts: UseSelectionOpti
 		selection['build-types'],
 		selection['frame'],
 		selection['wheels'],
+		selection['logo-color'],
 	]);
 
 	const summaryLines: SummaryLine[] = useMemo(() => {
@@ -244,6 +248,7 @@ export function useSelection(config: WorkerConfig | null, opts: UseSelectionOpti
 				id: 'model-base',
 				label: isEssentialPick ? modelEssential : modelFoundation,
 				value: labelName,
+				displayValue: labelName,
 				price: basePrice,
 				groupId: essItem ? 'essentials' : 'buildTypes',
 				optionId: modelOptionId,
@@ -253,15 +258,20 @@ export function useSelection(config: WorkerConfig | null, opts: UseSelectionOpti
 		for (const g of config.groups) {
 			if (g.id === 'buildTypes' || g.id === 'build-types' || g.id === 'families' || g.id === 'essentials') continue;
 
-			const opts = optionsForModel(g, selectedBuildId, config);
+			const seen = new Set<string>();
+			const pool = [...optionsForModel(g, selectedBuildId, config), ...anyGroupOptions(g)].filter((o) => {
+				if (!o?.id || seen.has(o.id)) return false;
+				seen.add(o.id);
+				return true;
+			});
 			const selectedOptionId = selection[g.id];
 			if (!selectedOptionId) continue;
 
-			const selectedOpts = opts.filter((o) => {
+			const selectedOpts = pool.filter((o) => {
 				if (Array.isArray(selectedOptionId)) {
-					return selectedOptionId.includes(String(o.id));
+					return selectedOptionId.includes(String(o.id)) || selectedOptionId.includes(String(o.slug || ''));
 				}
-				return String(o.id) === String(selectedOptionId);
+				return String(o.id) === String(selectedOptionId) || String(o.slug || '') === String(selectedOptionId);
 			});
 
 			for (const opt of selectedOpts) {
@@ -269,6 +279,7 @@ export function useSelection(config: WorkerConfig | null, opts: UseSelectionOpti
 					id: `${g.id}:${opt.id}`,
 					label: String(g.label || g.id),
 					value: String(opt.label || ''),
+					displayValue: optionDisplayName(opt),
 					price: Number(opt.price || 0),
 					groupId: g.id,
 					optionId: String(opt.id),

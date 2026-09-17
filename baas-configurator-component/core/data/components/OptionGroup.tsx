@@ -164,6 +164,7 @@ export default function OptionGroup(props: OptionGroupProps) {
 							align={optionAlign}
 							selected={isSelected(opt.id)}
 							label={opt.label}
+							fieldName={opt.fieldName}
 							sublabel={opt.sublabel}
 							price={opt.price}
 							imageAlt={opt.imageAlt}

@@ -6,7 +6,7 @@ export interface ButtonProps {
 	kind?: 'button' | 'link';
 	iconLeft?: boolean | React.ReactNode;
 	iconRight?: boolean | React.ReactNode;
-	onClick?: () => void;
+	onClick?: (event: React.MouseEvent<HTMLButtonElement | HTMLAnchorElement>) => void;
 	href?: string;
 	target?: string;
 	disabled?: boolean;

@@ -43,10 +43,17 @@ import Tooltip from './core/data/components/Tooltip';
 import LeaseModal from './core/data/components/LeaseModal';
 import LoadingScreen from './core/data/components/LoadingScreen';
 import SaveModal from './core/data/components/SaveModal';
-import { useShareUrlSync, parseConfiguratorSearch, modeFromSearch, familyFromSearch } from './core/data/shareUrl';
+import {
+	useShareUrlSync,
+	parseConfiguratorSearch,
+	modeFromSearch,
+	familyFromSearch,
+	leasePathFromSearch,
+	leasePathFromState,
+} from './core/data/shareUrl';
+import { addToConfigCart, cartComponentsFromSummary, shopifyVariantForModel, PREPAYMENT_AMOUNT, PREPAYMENT_TYPE, DEFAULT_SHOPIFY_SHOP, DEFAULT_SHOPIFY_VARIANT_ID } from './core/data/shopifyCart';
 import { usePreviewGroup } from './core/data/usePreviewGroup';
 import { I18nProvider, useResolvedLocale, useT } from './core/i18n';
-import { buildLeaseHref } from './core/data/lease';
 
 export interface CustomizerProps {
 	configUrl?: string;
@@ -54,6 +61,10 @@ export interface CustomizerProps {
 	currency?: string;
 	locale?: string;
 	brand?: string;
+	/** Shopify hostname, e.g. baas-cycling-4hxnyg8k.myshopify.com */
+	shopifyShop?: string;
+	/** Shopify product variant id used as the cart placeholder. */
+	shopifyVariantId?: string;
 }
 
 export default function Customizer(props: CustomizerProps) {
@@ -71,6 +82,8 @@ function CustomizerApp({
 	currency = 'EUR',
 	locale = 'nl-NL',
 	brand = 'baas',
+	shopifyShop = DEFAULT_SHOPIFY_SHOP,
+	shopifyVariantId = DEFAULT_SHOPIFY_VARIANT_ID,
 }: CustomizerProps) {
 	const t = useT();
 	const { config: fetchedConfig, loading, error } = useConfiguratorData(configUrl);
@@ -116,7 +129,7 @@ function CustomizerApp({
 	const pendingScrollGroup = useRef<string | null>(null);
 	const [guideFor, setGuideFor] = useState<string | null>(null);
 	const [openTooltips, setOpenTooltips] = useState<Record<string, boolean>>({});
-	const shareUrl = useShareUrlSync(config, sel, isMulti, mode, family);
+	const shareUrl = useShareUrlSync(config, sel, isMulti, mode, family, qty);
 	const formRef = useRef<HTMLDivElement>(null);
 	const activePreviewGroup = usePreviewGroup(formRef, PREVIEW_GROUPS, section);
 	const tooltipGroup = usePreviewGroup(formRef, [...PREVIEW_TOOLTIP_GROUPS], section, '-40% 0px -55% 0px');
@@ -332,41 +345,34 @@ function CustomizerApp({
 		else if ((slug === 'aero' || slug.includes('aero')) && family !== 'aero') setFamily('aero');
 	}, [sel.selection['families']]);
 
-	useEffect(() => {
-		if (!config) return;
-		for (const childId of PARENT_OPTION_FILTER) {
-			const parentId = parentOf({ id: childId } as any);
-			if (!parentId) continue;
-			const parentSel = sel.selection[parentId];
-			const parentOptionId = String(Array.isArray(parentSel) ? parentSel[0] : parentSel || '');
-			const childSel = sel.selection[childId];
-			if (!childSel) continue;
-			const childGroup = config.groups.find((g: any) => g.id === childId);
-			if (!childGroup) continue;
-			const opts = optionsForModel(childGroup, sel.variantId || activeVariantId, config);
-			const ids = Array.isArray(childSel) ? childSel : [childSel];
-			const stillOk = ids.every((id) =>
-				opts.some((o: any) => o.id === id && Array.isArray(o.availableOnRefs) && o.availableOnRefs.includes(parentOptionId)),
-			);
-			if (!stillOk) sel.clearRadio(childId);
-		}
-	}, [
-		config,
-		sel.selection['frame'],
-		sel.selection['wheels'],
-		sel.selection['logo-color'],
-		sel.selection['hub-selection'],
-		sel.selection['decal-color'],
-		sel.selection['finish'],
-		sel.variantId,
-	]);
-
 	const activeVariant = useMemo(() => {
 		if (!config || !sel.variantId) return undefined;
 		return (config.variants as any[]).find(
 			(v) => String(v.id) === sel.variantId || String(v.slug) === sel.variantId || String(v.slug ?? '').includes(sel.variantId),
 		);
 	}, [config, sel.variantId]);
+
+	const mediaUrl = (raw: unknown): string => {
+		if (!raw) return '';
+		if (typeof raw === 'string') return raw;
+		if (Array.isArray(raw)) return mediaUrl(raw[0]);
+		if (typeof raw === 'object' && raw && 'url' in raw) return String((raw as { url?: unknown }).url || '');
+		return '';
+	};
+
+	const essentialModelImage = useMemo(() => {
+		if (mode !== 'essentials') return '';
+		const keys = [sel.variantId, selectedEssentialId, selectedBuildId].filter(Boolean);
+		const opt = essentialsOptions().find((o: any) =>
+			keys.some((k) => o.id === k || o.slug === k || o.variantSlug === k || o.cmsId === k),
+		);
+		return (
+			mediaUrl(activeVariant?.image) ||
+			mediaUrl((activeVariant as any)?.fieldData?.image) ||
+			mediaUrl(opt?.image) ||
+			mediaUrl(opt?.innerImage)
+		);
+	}, [mode, activeVariant, sel.variantId, selectedEssentialId, selectedBuildId, config]);
 
 	const filteredGroupOptions = (g: any) => {
 		if (!g?.options) return [];
@@ -547,18 +553,21 @@ function CustomizerApp({
 	// Live preview stack calculation
 	const lastPreview = useRef<{ images: string[]; full: boolean }>({ images: [], full: true });
 	const preview = useMemo(() => {
+		if (essentialModelImage) {
+			return { images: [essentialModelImage], full: true };
+		}
 		if (sel.previewImages && sel.previewImages.length > 0) {
 			return { images: sel.previewImages, full: true };
 		}
 		const rawImg = (activeVariant as any)?.image || (activeVariant as any)?.fieldData?.image;
-		const variantImageUrl = typeof rawImg === 'string' ? rawImg : rawImg?.url;
+		const variantImageUrl = mediaUrl(rawImg);
 
 		if (variantImageUrl) {
 			return { images: [variantImageUrl], full: true };
 		}
 
 		return { images: [], full: true };
-	}, [sel.previewImages, activeVariant]);
+	}, [essentialModelImage, sel.previewImages, activeVariant]);
 
 	useEffect(() => {
 		if (preview.images.length > 0) lastPreview.current = preview;
@@ -584,21 +593,52 @@ function CustomizerApp({
 	}, [section]);
 
 	const leaseHref = useMemo(() => {
-		const model = String(activeVariant?.slug || sel.variantId || 'novel-aero');
-		const group = config?.groups?.find((g) => g.id === 'groupsets');
-		const selectedId = String(
-			Array.isArray(sel.selection.groupsets) ? sel.selection.groupsets[0] : sel.selection.groupsets || '',
-		);
-		const groupset = group
-			? optionsForModel(group, sel.variantId || model, config).find((o) => o.id === selectedId || o.slug === selectedId)
-			: undefined;
-		return buildLeaseHref({
-			brand,
-			variantId: model,
-			groupset: String(groupset?.slug || groupset?.label || ''),
-			price: sel.total,
-		});
-	}, [brand, config, activeVariant?.slug, sel.variantId, sel.total, sel.selection]);
+		if (config && sel.variantId) {
+			return leasePathFromState(config, sel.variantId, sel.selection, mode, family, qty);
+		}
+		const search = typeof window !== 'undefined' ? window.location.search : '';
+		return leasePathFromSearch(search);
+	}, [config, shareUrl, sel.selection, sel.variantId, mode, family, qty]);
+
+	const shopifyModelKey = String(
+		sel.selection['essentials'] || sel.selection['buildTypes'] || sel.selection['build-types'] || sel.variantId || '',
+	);
+
+	const goToCheckout = (): void => {
+		if (typeof window === 'undefined') return;
+		const variantId = shopifyVariantForModel(shopifyModelKey, sel.variantId, shopifyVariantId);
+		const components = cartComponentsFromSummary(sel.summaryLines);
+		void addToConfigCart(variantId, components, PREPAYMENT_TYPE, PREPAYMENT_AMOUNT, qty)
+			.then((result) => {
+				if (result.checkoutUrl) {
+					window.location.assign(result.checkoutUrl);
+					return;
+				}
+				if (result.ok) return;
+				if (result.error === 'missing_backend') {
+					alert('De winkelwagen-koppeling is nog niet actief. window.SC_BACKEND ontbreekt op deze pagina.');
+					return;
+				}
+				if (result.error === 'missing_store_key') {
+					alert('De winkelwagen-koppeling is nog niet actief. window.SC_STORE_KEY ontbreekt op deze pagina.');
+					return;
+				}
+				if (result.error === 'network') {
+					alert('De winkelwagen reageert niet (netwerk of CORS). Controleer SC_BACKEND in de console.');
+					return;
+				}
+				alert(
+					result.message
+						? `${result.message} (${result.status})`
+						: result.status
+							? `De configuratie kon niet aan de winkelwagen worden toegevoegd (${result.status}).`
+							: 'De configuratie kon niet aan de winkelwagen worden toegevoegd.',
+				);
+			})
+			.catch(() => {
+				alert('De configuratie kon niet aan de winkelwagen worden toegevoegd.');
+			});
+	};
 
 	// 3. Conditional Returns (Must come LAST)
 	if (loading) return <LoadingScreen logoUrl={themeFor(brand).logo} />;
@@ -847,6 +887,8 @@ function CustomizerApp({
 					{section === 'summary' && (
 						<SummaryStep
 							title={t('overview')}
+							image={essentialModelImage}
+							imageAlt={String(activeVariant?.label || activeVariant?.name || '')}
 							purchaseDescription={(activeVariant as any)?.fieldData?.['purchase-description'] || activeVariant?.purchaseDescription}
 							lines={sel.summaryLines}
 							total={sel.total}
@@ -867,7 +909,20 @@ function CustomizerApp({
 					primaryBlockedHint={blockedHint}
 					onPrimaryBlockedClick={() => currentStepMissing[0] && scrollToGroup(currentStepMissing[0])}
 					onPrevious={sectionIndex > 0 ? goPrev : undefined}
-					{...(section === 'summary' ? { onAddToCart: () => {}, leaseHref } : { onNext: goNext })}
+					{...(section === 'summary'
+						? {
+								onAddToCart: goToCheckout,
+								leaseHref,
+								onLease: () => {
+									if (typeof window === 'undefined') return;
+									window.location.assign(
+										config && sel.variantId
+											? leasePathFromState(config, sel.variantId, sel.selection, mode, family, qty)
+											: leasePathFromSearch(window.location.search),
+									);
+								},
+							}
+						: { onNext: goNext })}
 				/>
 			</div>
 

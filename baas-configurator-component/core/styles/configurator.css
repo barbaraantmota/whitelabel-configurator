@@ -1996,6 +1996,17 @@ button.cfg-optgroup__help-link {
 	line-height: var(--cfg-leading-snug);
 }
 
+.cfg-summary__image {
+	width: 220px;
+	max-width: 100%;
+}
+.cfg-summary__image img {
+	display: block;
+	width: 100%;
+	height: auto;
+	object-fit: contain;
+}
+
 .cfg-summary__table {
 	overflow: hidden;
 }

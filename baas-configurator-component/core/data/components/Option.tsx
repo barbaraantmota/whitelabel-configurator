@@ -27,6 +27,8 @@ export type OptionAlign = 'left' | 'center';
 export interface OptionData {
 	id: string;
 	label: string;
+	/** CMS PlainText "field-name" — shown in option UI instead of name when set. */
+	fieldName?: string;
 	sublabel?: string;
 	price?: number;
 	image?: string;
@@ -63,6 +65,8 @@ export interface OptionProps {
 	direction?: OptionDirection;
 	align?: OptionAlign;
 	label: string;
+	/** CMS field-name; when set, replaces `label` in `.cfg-option__name`. */
+	fieldName?: string;
 	sublabel?: string;
 	price?: number;
 	/** URL for the 64px thumb (variant="image"). */
@@ -124,6 +128,7 @@ export default function Option({
 	direction = 'vertical',
 	align = 'left',
 	label,
+	fieldName,
 	sublabel,
 	price,
 	imageAlt,
@@ -138,6 +143,7 @@ export default function Option({
 	className = '',
 }: OptionProps) {
 	const thumbSrc = innerImage;
+	const displayName = (fieldName && fieldName.trim()) || label;
 	const isLocked = !!locked;
 	const isSelected = (status ? status === 'selected' : selected) || isLocked;
 	const isImage = !!thumbSrc;
@@ -162,13 +168,13 @@ export default function Option({
 		.join(' ');
 
 	const tooltipEl = helpText ? (
-		<Tooltip title={label} text={helpText} className={isImage ? 'cfg-option__tooltip--overlay' : 'cfg-option__tooltip--inline'} />
+		<Tooltip title={displayName} text={helpText} className={isImage ? 'cfg-option__tooltip--overlay' : 'cfg-option__tooltip--inline'} />
 	) : null;
 
 	const labelBlock = (
 		<span className="cfg-option__label">
 			<span className="cfg-option__name-row">
-				<span className="cfg-option__name">{label}</span>
+				<span className="cfg-option__name">{displayName}</span>
 				{!isImage && tooltipEl}
 			</span>
 			{sublabel ? <span className="cfg-option__sub">{sublabel}</span> : null}

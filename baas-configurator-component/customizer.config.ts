@@ -48,12 +48,11 @@ export const parentOf = (g: WorkerGroup): string | undefined => {
 	return CHILD_GROUPS[g.id];
 };
 
-/** Child groups whose CMS available-on points at parent options (not Build Types). */
 export const PARENT_OPTION_FILTER = ['logo-color', 'hub-selection', 'decal-color', 'finish'];
 
-/**
- * Preview configuration
- */
+/** If the current pick is unavailable, select the first remaining option (never leave empty). */
+export const FALLBACK_FIRST_OPTION = ['logo-color'];
+
 export const PREVIEW_FULLBLEED = ['frame'];
 
 /** Back → front (lowest z-index first). `group:image2` uses that group's CMS image-2. */

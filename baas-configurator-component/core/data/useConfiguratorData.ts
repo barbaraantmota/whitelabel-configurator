@@ -25,6 +25,8 @@ export interface WorkerVariant {
 export interface WorkerOption {
 	id: string;
 	label: string;
+	/** CMS PlainText "field-name" — shown in option UI instead of name when set. */
+	fieldName?: string;
 	price?: number;
 	swatch?: string;
 	/** Second CMS colour (`swatch-2`) — split-diagonal swatch when set. */
@@ -260,7 +262,7 @@ export function anyGroupOptions(group: WorkerGroup | undefined | null): WorkerOp
 	return [...opts].sort(compareOptions);
 }
 
-/** CMS order when set (1+); empty / 0 falls through to price. */
+/** CMS Order: lowest number first. Empty order falls through to price. */
 export function compareOptions(a: { order?: number; price?: number }, b: { order?: number; price?: number }): number {
 	const ao = optionSortKey(a.order);
 	const bo = optionSortKey(b.order);
@@ -270,7 +272,7 @@ export function compareOptions(a: { order?: number; price?: number }, b: { order
 
 function optionSortKey(order: number | undefined): number {
 	const n = Number(order);
-	if (order == null || !Number.isFinite(n) || n === 0) return Number.POSITIVE_INFINITY;
+	if (order == null || !Number.isFinite(n)) return Number.POSITIVE_INFINITY;
 	return n;
 }
 
@@ -319,10 +321,17 @@ export function withFamiliesGroup(config: WorkerConfig | null, labels?: { famili
 	return { ...config, groups: [familiesGroup, ...config.groups] };
 }
 
+/** Visible option title: CMS field-name when filled, otherwise name. */
+export function optionDisplayName(o: { fieldName?: string; label: string }): string {
+	const n = String(o.fieldName || '').trim();
+	return n || o.label;
+}
+
 export function optionsToData(opts: WorkerOption[]): OptionData[] {
 	return opts.map((o) => ({
 		id: o.id,
 		label: o.label,
+		fieldName: o.fieldName,
 		price: o.price,
 		color: o.swatch,
 		color2: o.swatch2 || undefined,

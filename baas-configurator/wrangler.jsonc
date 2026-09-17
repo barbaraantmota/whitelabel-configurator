@@ -15,4 +15,10 @@
 		},
 	],
 	"triggers": { "crons": ["0 3 * * *"] },
+	"send_email": [{ "name": "EMAIL" }],
+	"vars": {
+		"FLH_WEBHOOK_URL": "https://hook.eu1.make.com/ei3e94qg9ej2y2zzxmggyflj96h3o3km",
+		"LEASE_FROM_EMAIL": "barbara@zuid.com",
+		"LEASE_OWNER_EMAIL": "barbara@zuid.com",
+	},
 }

@@ -1,6 +1,77 @@
 const WF_API = 'https://api.webflow.com/v2';
 const KV_KEY = 'config:v1';
 
+async function postFietslease(env, payload) {
+	const url = env.FLH_WEBHOOK_URL;
+	const token = env.FLH_PARTNER_TOKEN;
+	if (!url || !token || !env.FLH_PARTNER_CODE) {
+		const err = new Error('partner_not_configured');
+		err.status = 503;
+		err.code = 'partner_not_configured';
+		throw err;
+	}
+	let res;
+	try {
+		res = await fetch(url, {
+			method: 'POST',
+			headers: {
+				'Content-Type': 'application/json',
+				'X-Partner-Token': token,
+			},
+			body: JSON.stringify(payload),
+		});
+	} catch {
+		const err = new Error('partner_unreachable');
+		err.status = 502;
+		err.code = 'partner_unreachable';
+		throw err;
+	}
+	if (res.status === 200) return;
+	if (res.status === 401) {
+		const err = new Error('partner_auth');
+		err.status = 502;
+		err.code = 'partner_auth';
+		throw err;
+	}
+	if (res.status === 400) {
+		const err = new Error('incomplete');
+		err.status = 400;
+		err.code = 'incomplete';
+		throw err;
+	}
+	const err = new Error('partner_error');
+	err.status = 502;
+	err.code = 'partner_error';
+	throw err;
+}
+
+function escapeHtml(s) {
+	return String(s || '')
+		.replace(/&/g, '&amp;')
+		.replace(/</g, '&lt;')
+		.replace(/>/g, '&gt;')
+		.replace(/"/g, '&quot;');
+}
+
+async function notifyBaasOwner(env, owner) {
+	if (!owner || typeof env.EMAIL?.send !== 'function') return;
+	const to = env.LEASE_OWNER_EMAIL;
+	const from = env.LEASE_FROM_EMAIL;
+	if (!to || !from) return;
+	try {
+		await env.EMAIL.send({
+			to,
+			from: { email: from, name: 'BAAS Cycling' },
+			replyTo: owner.replyTo || from,
+			subject: owner.subject,
+			text: owner.text,
+			html: `<pre style="font-family:ui-sans-serif,system-ui,sans-serif;white-space:pre-wrap;font-size:14px;line-height:1.45">${escapeHtml(owner.text)}</pre>`,
+		});
+	} catch {
+		// Partner already accepted; owner mail is best-effort.
+	}
+}
+
 export function createConfigurator(PROJECT) {
 	const corsHeaders = (request) => {
 		const origin = request.headers.get('Origin');
@@ -33,6 +104,52 @@ export function createConfigurator(PROJECT) {
 				if (url.searchParams.get('key') !== env.WEBHOOK_KEY) return new Response('Forbidden', { status: 403, headers: cors });
 				ctx.waitUntil(rebuild(PROJECT, env));
 				return new Response('ok', { headers: cors });
+			}
+			if (url.pathname === '/lease-application' && request.method === 'POST') {
+				const origin = request.headers.get('Origin');
+				if (origin && !PROJECT.allowOrigins.includes(origin)) {
+					return new Response('Forbidden', { status: 403 });
+				}
+				if (typeof PROJECT.buildLeaseApplication !== 'function') {
+					return new Response(JSON.stringify({ error: 'not_configured' }), {
+						status: 500,
+						headers: { ...cors, 'Content-Type': 'application/json' },
+					});
+				}
+				const len = Number(request.headers.get('Content-Length') || 0);
+				if (len > 32_000) return new Response('Payload too large', { status: 413, headers: cors });
+				let body;
+				try {
+					body = await request.json();
+				} catch {
+					return new Response(JSON.stringify({ error: 'onvolledig' }), {
+						status: 400,
+						headers: { ...cors, 'Content-Type': 'application/json' },
+					});
+				}
+				try {
+					let json = await env.CONFIG_KV.get(KV_KEY);
+					if (!json) {
+						json = JSON.stringify(await buildConfig(PROJECT, env));
+						await env.CONFIG_KV.put(KV_KEY, json);
+					}
+					const config = JSON.parse(json);
+					const built = PROJECT.buildLeaseApplication(config, body, {
+						partnerCode: env.FLH_PARTNER_CODE,
+					});
+					await postFietslease(env, built.payload);
+					ctx.waitUntil(notifyBaasOwner(env, built.owner));
+					return new Response(JSON.stringify({ status: 'received', referentie: built.referentie }), {
+						headers: { ...cors, 'Content-Type': 'application/json' },
+					});
+				} catch (err) {
+					const status = Number(err?.status) || 500;
+					const code = err?.code || 'error';
+					return new Response(JSON.stringify({ error: code }), {
+						status: status === 409 ? 409 : status === 400 ? 400 : 500,
+						headers: { ...cors, 'Content-Type': 'application/json' },
+					});
+				}
 			}
 			return new Response('Not found', { status: 404, headers: cors });
 		},
@@ -159,6 +276,7 @@ async function buildConfig(PROJECT, env) {
 					cmsId: it.id || it._id,
 					slug: fd.slug || it.slug,
 					label: fd.name || it.name,
+					fieldName: firstText(fd, ['field-name']),
 					sublabel: firstText(fd, ['spec', 'specs', 'description']),
 					innerImage,
 					price: readPrice(fd, ['price-delta', 'price']),
@@ -220,6 +338,7 @@ async function buildConfig(PROJECT, env) {
 						slug: fd.slug || it.slug,
 						cmsId: it.id || it._id,
 						label: fd.name || it.name,
+						fieldName: firstText(fd, ['field-name']),
 						sublabel: firstText(fd, ['spec', 'description']),
 						innerImage: firstImage(fd, ['inner-image', 'small-image']),
 						image: imgUrl(fd.image),
@@ -228,7 +347,7 @@ async function buildConfig(PROJECT, env) {
 						family: familyId,
 						familySlug,
 						tags: resolveTags(fd, tagById, 'tags'),
-						order: readOrder(fd, 'order'),
+						order: readOrder(fd, 'order-2'),
 					};
 				})
 				.sort(byOptionOrder);
@@ -322,6 +441,7 @@ async function buildConfig(PROJECT, env) {
 					id: item.id || item._id,
 					slug: itemFields.slug,
 					label: itemFields[schema.fields.label || 'name'] || '',
+					fieldName: firstText(itemFields, [schema.fields.fieldName, 'field-name']),
 					price: readPrice(itemFields, [schema.fields.price, 'price-delta', 'price']),
 					sublabel: firstText(itemFields, ['spec', schema.fields.sublabel, 'spec-2', 'specs', 'description']),
 					innerImage: firstImage(itemFields, ['inner-image', 'inner-image-2']),
@@ -698,13 +818,20 @@ function isSwitchOn(value) {
 	return value === true || value === 'true' || value === 1 || value === '1';
 }
 
-/** CMS Number "order": empty / 0 → sort by price instead. Explicit 1+ keeps CMS order. */
+/** CMS Number "Order": empty → sort last. 0 and up sort lowest to highest. */
 function readOrder(fields, slug) {
 	if (!fields) return undefined;
-	const raw = slug && fields[slug] != null && fields[slug] !== '' ? fields[slug] : fields.order;
-	if (raw == null || raw === '') return undefined;
-	const n = Number(raw);
-	return Number.isFinite(n) ? n : undefined;
+	const keys = [slug, 'order-2', 'order'].filter(Boolean);
+	const seen = new Set();
+	for (const key of keys) {
+		if (seen.has(key)) continue;
+		seen.add(key);
+		const raw = fields[key];
+		if (raw == null || raw === '') continue;
+		const n = Number(raw);
+		if (Number.isFinite(n)) return n;
+	}
+	return undefined;
 }
 
 /** CMS Number price / price-delta: empty or missing → undefined (no badge). Explicit 0 is kept. */
@@ -722,7 +849,7 @@ function readPrice(fields, slugs) {
 
 function optionSortKey(order) {
 	const n = Number(order);
-	if (order == null || order === '' || !Number.isFinite(n) || n === 0) return Number.POSITIVE_INFINITY;
+	if (order == null || order === '' || !Number.isFinite(n)) return Number.POSITIVE_INFINITY;
 	return n;
 }
 

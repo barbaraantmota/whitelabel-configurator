@@ -20,6 +20,9 @@ export interface SummaryStepProps {
 	productTotalLabel?: string;
 	/** When set, the resume table is replaced by this text. */
 	purchaseDescription?: string;
+	/** Product photo for essentials (CMS Build Types `image`). */
+	image?: string;
+	imageAlt?: string;
 	onLineClick?: (line: SummaryLine) => void;
 }
 
@@ -34,6 +37,8 @@ export default function SummaryStep({
 	cards = [],
 	productTotalLabel,
 	purchaseDescription,
+	image,
+	imageAlt,
 	onLineClick,
 }: SummaryStepProps) {
 	const t = useT();
@@ -42,6 +47,12 @@ export default function SummaryStep({
 	return (
 		<div className="cfg-summary">
 			<h2 className="cfg-summary__title">{title}</h2>
+
+			{image ? (
+				<div className="cfg-summary__image">
+					<img src={image} alt={imageAlt || ''} />
+				</div>
+			) : null}
 
 			{hasPurchaseDescription ? (
 				<div className="cfg-summary__purchase-desc" dangerouslySetInnerHTML={{ __html: purchaseDescription! }} />

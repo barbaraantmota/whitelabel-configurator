@@ -1,8 +1,28 @@
 import { useEffect, useState } from 'react';
 import type { WorkerConfig, WorkerGroup, Selection } from './useConfiguratorData';
-import { optionsForModel } from './useConfiguratorData';
+import { anyGroupOptions, optionsForModel } from './useConfiguratorData';
 
 const optKey = (o: { id: string; slug?: unknown }): string => (typeof o.slug === 'string' && o.slug ? o.slug : o.id);
+
+function findOption(g: WorkerGroup | undefined, variantId: string, key: string, config?: WorkerConfig | null) {
+	if (!g) return undefined;
+	const raw = String(key);
+	const match = (o: { id: string; slug?: unknown; cmsId?: string }) =>
+		o.id === raw || o.slug === raw || String(o.cmsId || '') === raw;
+	return optionsForModel(g, variantId, config).find(match) || anyGroupOptions(g).find(match);
+}
+
+/** CMS slug when present, otherwise the Webflow item id. */
+function optionUrlKey(
+	config: WorkerConfig | null | undefined,
+	groupId: string,
+	variantId: string,
+	raw: string,
+): string {
+	const g = config?.groups.find((x) => x.id === groupId);
+	const o = findOption(g, variantId, raw, config);
+	return o ? optKey(o) : raw;
+}
 
 /** Webflow links sometimes use a second `?` (`?i=essentials?f=gravel`) instead of `&`. */
 export function parseConfiguratorSearch(search: string): URLSearchParams {
@@ -22,8 +42,69 @@ export function familyFromSearch(search: string): 'aero' | 'gravel' | null {
 	return null;
 }
 
+const DERIVED_LEASE_KEYS = ['code', 'omschrijving', 'inkoopprijs'] as const;
+
+export function parseQty(raw: unknown): number {
+	const n = Number(raw);
+	if (!Number.isFinite(n) || n < 1) return 1;
+	return Math.min(5, Math.round(n));
+}
+
+/** `/lease` plus the current configurator query (option IDs only). */
+export function leasePathFromSearch(search?: string): string {
+	const raw = search ?? (typeof window !== 'undefined' ? window.location.search : '');
+	const params = parseConfiguratorSearch(raw);
+	for (const key of DERIVED_LEASE_KEYS) params.delete(key);
+	const q = params.toString();
+	return q ? `/lease?${q}` : '/lease';
+}
+
+/** `/lease` from the live selection so landings that only have `i`/`f` still send `m`. */
+export function leasePathFromState(
+	config: WorkerConfig | null | undefined,
+	variantId: string,
+	selection: Selection,
+	mode?: 'essentials' | 'signature',
+	family?: 'aero' | 'gravel' | null,
+	qty?: number,
+): string {
+	const params = new URLSearchParams();
+	params.set('i', mode === 'essentials' ? 'essentials' : 'signature');
+	if (family) params.set('f', family);
+	if (variantId) params.set('m', variantId);
+
+	for (const [groupId, value] of Object.entries(selection || {})) {
+		if (value == null || value === '') continue;
+		const g = config?.groups.find((x) => x.id === groupId);
+		const ids = Array.isArray(value) ? value : [value];
+		const keys = ids
+			.map((id) => optionUrlKey(config, groupId, variantId, String(id)))
+			.filter(Boolean);
+		if (!keys.length) continue;
+		const multi = !!(g?.multi || groupId === 'add-ons');
+		if (multi) {
+			for (const key of keys) params.append(groupId, key);
+		} else {
+			params.set(groupId, keys[0]);
+		}
+	}
+
+	const n = parseQty(qty);
+	params.set('qty', String(n));
+
+	const q = params.toString();
+	return q ? `/lease?${q}` : '/lease';
+}
+
 const findOpt = (g: WorkerGroup, variantId: string, key: string, config?: WorkerConfig) =>
-	optionsForModel(g, variantId, config).find((o) => optKey(o) === key || o.id === key);
+	findOption(g, variantId, key, config);
+
+function paramKeys(p: URLSearchParams, g: WorkerGroup): string[] {
+	const repeated = p.getAll(g.id).flatMap((v) => String(v).split(',').map((s) => s.trim()).filter(Boolean));
+	if (g.multi || g.id === 'add-ons') return repeated;
+	if (repeated.length) return [repeated[0]];
+	return [];
+}
 
 export function buildShareUrl(config: WorkerConfig, variantId: string, selection: Selection, baseUrl?: string): string {
 	const base = baseUrl ?? (typeof window !== 'undefined' ? window.location.origin + window.location.pathname : '');
@@ -34,12 +115,14 @@ export function buildShareUrl(config: WorkerConfig, variantId: string, selection
 		if (v === undefined) continue;
 		const ids = Array.isArray(v) ? v : [v];
 		const keys = ids
-			.map((id) => {
-				const o = optionsForModel(g, variantId, config).find((x) => x.id === id);
-				return o ? optKey(o) : null;
-			})
-			.filter(Boolean) as string[];
-		if (keys.length) p.set(g.id, keys.join(','));
+			.map((id) => optionUrlKey(config, g.id, variantId, String(id)))
+			.filter(Boolean);
+		if (!keys.length) continue;
+		if (g.multi || g.id === 'add-ons') {
+			for (const key of keys) p.append(g.id, key);
+		} else {
+			p.set(g.id, keys[0]);
+		}
 	}
 	return `${base}?${p.toString()}`;
 }
@@ -87,15 +170,11 @@ export function parseShareParams(config: WorkerConfig, search: string): { varian
 		if (!vid) return { variantId: resolved, selection };
 		for (const g of config.groups) {
 			if (g.id === 'families' || g.id === 'buildTypes' || g.id === 'build-types' || g.id === 'essentials') continue;
-			const raw = p.get(g.id);
-			if (!raw) continue;
-			const found = raw
-				.split(',')
-				.map((key) => findOpt(g, vid, key, config))
-				.filter(Boolean)
-				.map((o) => (o as { id: string }).id);
+			const keys = paramKeys(p, g);
+			if (keys.length === 0) continue;
+			const found = keys.map((key) => findOpt(g, vid, key, config)).filter(Boolean).map((o) => (o as { id: string }).id);
 			if (found.length === 0) continue;
-			selection[g.id] = g.multi ? found : found[0];
+			selection[g.id] = g.multi || g.id === 'add-ons' ? found : found[0];
 		}
 		return { variantId: resolved, selection };
 	}
@@ -113,15 +192,11 @@ export function parseShareParams(config: WorkerConfig, search: string): { varian
 	if (!vid) return { variantId, selection };
 	for (const g of config.groups) {
 		if (g.id === 'families' || g.id === 'buildTypes' || g.id === 'build-types' || g.id === 'essentials') continue;
-		const raw = p.get(g.id);
-		if (!raw) continue;
-		const found = raw
-			.split(',')
-			.map((key) => findOpt(g, vid, key, config))
-			.filter(Boolean)
-			.map((o) => (o as { id: string }).id);
+		const keys = paramKeys(p, g);
+		if (keys.length === 0) continue;
+		const found = keys.map((key) => findOpt(g, vid, key, config)).filter(Boolean).map((o) => (o as { id: string }).id);
 		if (found.length === 0) continue;
-		selection[g.id] = g.multi ? found : found[0];
+		selection[g.id] = g.multi || g.id === 'add-ons' ? found : found[0];
 	}
 	return { variantId, selection };
 }
@@ -132,6 +207,7 @@ export function useShareUrlSync(
 	isMulti: (g: any) => boolean,
 	mode?: 'essentials' | 'signature',
 	family?: 'aero' | 'gravel' | null,
+	qty?: number,
 ) {
 	const [url, setUrl] = useState(() => (typeof window === 'undefined' ? '' : window.location.href));
 
@@ -144,8 +220,11 @@ export function useShareUrlSync(
 		if (family) params.set('f', family);
 		else params.delete('f');
 
-		const hasEssential = !!(sel.selection?.essentials || (mode === 'essentials' && (sel.selection?.buildTypes || sel.selection?.['build-types'])));
-		if (mode === 'essentials' && !hasEssential) {
+		const hasEssential = !!(
+			sel.selection?.essentials ||
+			(mode === 'essentials' && (sel.selection?.buildTypes || sel.selection?.['build-types']))
+		);
+		if (mode === 'essentials' && !hasEssential && !sel.variantId) {
 			params.delete('m');
 			params.delete('buildTypes');
 			params.delete('build-types');
@@ -161,22 +240,26 @@ export function useShareUrlSync(
 				return;
 			}
 
+			const variantId = String(sel.variantId || '');
 			if (Array.isArray(value)) {
-				if (value.length > 0) {
-					params.set(groupId, value.join(','));
-				} else {
-					params.delete(groupId);
+				params.delete(groupId);
+				for (const id of value) {
+					if (id) params.append(groupId, optionUrlKey(config, groupId, variantId, String(id)));
 				}
 			} else if (typeof value === 'string' || typeof value === 'number') {
-				params.set(groupId, String(value));
+				params.set(groupId, optionUrlKey(config, groupId, variantId, String(value)));
 			}
 		});
+
+		const n = parseQty(qty);
+		if (n > 1) params.set('qty', String(n));
+		else params.delete('qty');
 
 		// 3. Update browser URL without forcing a page reload
 		const path = `${window.location.pathname}?${params.toString()}`;
 		window.history.replaceState(null, '', path);
 		setUrl(`${window.location.origin}${path}`);
-	}, [config, sel.selection, sel.variantId, mode, family]);
+	}, [config, sel.selection, sel.variantId, mode, family, qty]);
 
 	return url;
 }

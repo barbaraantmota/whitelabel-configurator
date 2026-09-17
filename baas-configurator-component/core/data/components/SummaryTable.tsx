@@ -6,6 +6,8 @@ export interface SummaryLine {
 	id: string;
 	label: string;
 	value: string;
+	/** Customer-facing name (CMS field-name when set). Used on the Shopify cart line. */
+	displayValue?: string;
 	price: number;
 	/** Option group this row belongs to — used to jump back into the configurator. */
 	groupId?: string;
