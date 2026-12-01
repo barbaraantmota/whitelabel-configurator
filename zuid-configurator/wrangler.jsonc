@@ -1,0 +1,18 @@
+{
+	"$schema": "node_modules/wrangler/config-schema.json",
+	"name": "configurator-zuid",
+	"compatibility_date": "2026-08-18",
+	"main": "src/index.js",
+	"observability": {
+		"enabled": true,
+	},
+	"upload_source_maps": true,
+	"compatibility_flags": ["nodejs_compat"],
+	"kv_namespaces": [
+		{
+			"binding": "CONFIG_KV",
+			"id": "83315c7fd226453d915556ea2e7347e8",
+		},
+	],
+	"triggers": { "crons": ["0 3 * * *"] },
+}

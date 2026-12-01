@@ -1,3 +1,10 @@
+This repo holds two isolated configurators. Do not share Workers, KV, secrets, or Webflow between them.
+
+- **Zuid (white-label):** `zuid-configurator/` + `zuid-configurator-component/` — Worker name `configurator-zuid`. See those folders’ READMEs.
+- **BAAS (live client, do not reuse):** `baas-configurator/` + `baas-configurator-component/` — Worker name `baascycling-v2`. Notes below.
+
+---
+
 Interactive bike configurator: pick a model (Novel Aero / Gravel) + options, see a live preview and price, submit a build request.
 
 Flow: Webflow CMS → Cloudflare Worker → KV (cached JSON) → React component in Webflow
